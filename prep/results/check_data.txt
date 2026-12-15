@@ -1,0 +1,36 @@
+== schemas and counts
+gtp    train rows= 6973 unique_q= 6973 dup_q=0 cols=['question', 'answer']
+gtp    dev   rows=  500 unique_q=  500 dup_q=0 cols=['question', 'answer']
+gtp    test  rows= 1319 unique_q= 1319 dup_q=0 cols=['question', 'answer']
+ij     train rows= 6973 unique_q= 6973 dup_q=0 cols=['question', 'answer']
+ij     dev   rows=  500 unique_q=  500 dup_q=0 cols=['question', 'answer']
+ij     test  rows= 1319 unique_q= 1319 dup_q=0 cols=['question', 'answer']
+openai train rows= 7473 unique_q= 7473 dup_q=0 cols=['question', 'answer']
+openai test  rows= 1319 unique_q= 1319 dup_q=0 cols=['question', 'answer']
+
+== within-release split overlap (normalized question hash)
+gtp train&dev 0 train&test 0 dev&test 0
+ij train&dev 0 train&test 0 dev&test 0
+
+== gtp vs ij, per split
+train gtp=6973 ij=6973 common=6973 only_gtp=0 only_ij=0 final_answer_diff=0 full_answer_text_diff=0 raw_question_text_diff=0
+dev   gtp=500 ij=500 common=500 only_gtp=0 only_ij=0 final_answer_diff=0 full_answer_text_diff=0 raw_question_text_diff=0
+test  gtp=1319 ij=1319 common=1319 only_gtp=0 only_ij=0 final_answer_diff=0 full_answer_text_diff=0 raw_question_text_diff=0
+
+== mapping onto openai/gsm8k main
+gtp  train in_openai_train= 6973 in_openai_test=    0 neither=   0 final_answer_diff_vs_openai=0
+gtp  dev   in_openai_train=  500 in_openai_test=    0 neither=   0 final_answer_diff_vs_openai=0
+gtp  test  in_openai_train=    0 in_openai_test= 1319 neither=   0 final_answer_diff_vs_openai=0
+ij   train in_openai_train= 6973 in_openai_test=    0 neither=   0 final_answer_diff_vs_openai=0
+ij   dev   in_openai_train=  500 in_openai_test=    0 neither=   0 final_answer_diff_vs_openai=0
+ij   test  in_openai_train=    0 in_openai_test= 1319 neither=   0 final_answer_diff_vs_openai=0
+
+== Section 1 replay (plan code, verbatim logic)
+traces 100 annotated tokens 24492 SYMBOLIC_MATH 6044
+70 91.7 0 0.0
+50 73.9 0 0.0
+30 45.7 1 0.0
+20 30.5 1 0.03
+10 13.4 5 1.0
+5 5.4 21 7.65
+demo traces by gtp split: {'train': 92, 'dev': 8}

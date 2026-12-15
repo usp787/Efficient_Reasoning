@@ -1,0 +1,341 @@
+{
+ "created": "2026-12-15T18:20:32-0500",
+ "root": "/scratch/zha.j/efficient_reasoning",
+ "container": {
+  "path": "/scratch/zha.j/cs6120/containers/vllm.sif",
+  "source": "docker://vllm/vllm-openai:v0.19.1 (per pull_images.slurm)",
+  "sha256": "8666f74b7fcd072fea364e543449dd71610ea28931d99c05106ccbe8f5f90794",
+  "size": 8868261888,
+  "freeze": "/scratch/zha.j/efficient_reasoning/envs/vllm-0.19.1-container-freeze.txt"
+ },
+ "repo": {
+  "url": "https://github.com/iamjanvijay/greedy-token-pruner",
+  "path": "/scratch/zha.j/efficient_reasoning/repos/greedy-token-pruner",
+  "head": "6c7e75a66051b8c354755659e02a5993d406447c",
+  "uncommitted_changes": 0
+ },
+ "snapshots": [
+  {
+   "kind": "dataset",
+   "repo": "greedy-token-pruner/gsm8k",
+   "revision": "98959e533540557a374b9478d9f010e77ddec200",
+   "excluded": [],
+   "fetched_utc": "2026-12-15T23:09:30Z",
+   "files": [
+    {
+     "file": ".gitattributes",
+     "size": 2461,
+     "sha256": "e7a120ab07b1bc5b486be249e9fc6c83d59448d0093e1dfebe95d1566d9cafc0",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "README.md",
+     "size": 505,
+     "sha256": "182adbf12684257582a1b41f6c7d25f5e7a8fad840ecf9d134b2555ad266e692",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "data/dev-00000-of-00001.parquet",
+     "size": 158242,
+     "sha256": "b2217a70a31fe7d0e646979b9d04b3a79283fb668296888b6d8f0d060d6a6097",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "data/test-00000-of-00001.parquet",
+     "size": 416691,
+     "sha256": "c45cd6e5fadd18830d396d1757a5fb1b8db5ae744457c1ea77495b8015de975c",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "data/train-00000-of-00001.parquet",
+     "size": 2141714,
+     "sha256": "b7a915656d8930c8449c2c2551effc5926f25fa16cd6e5505842b1414b55c837",
+     "verified_against": "lfs.sha256"
+    }
+   ],
+   "path": "/scratch/zha.j/efficient_reasoning/data/raw/greedy-token-pruner__gsm8k"
+  },
+  {
+   "kind": "dataset",
+   "repo": "iamjanvijay/gsm8k",
+   "revision": "81e943f9e31be3c826559bb6b8f5870017734bb8",
+   "excluded": [],
+   "fetched_utc": "2026-12-15T23:09:32Z",
+   "files": [
+    {
+     "file": ".gitattributes",
+     "size": 2461,
+     "sha256": "e7a120ab07b1bc5b486be249e9fc6c83d59448d0093e1dfebe95d1566d9cafc0",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "README.md",
+     "size": 522,
+     "sha256": "fef04091aedeeb3040e12a3b2542181e1f208b01d920dca3f978c9c15925fcc4",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "main/dev-00000-of-00001.parquet",
+     "size": 156729,
+     "sha256": "4af9170c886c7e5470f9912a72a8b96cdb800c6b4d1da42545b9a8b41ff0d5a6",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "main/test-00000-of-00001.parquet",
+     "size": 409116,
+     "sha256": "15b197581c24ca657e4fa254288f91c968dde7f904c24fd3090e2b8172b3825d",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "main/train-00000-of-00001.parquet",
+     "size": 2101247,
+     "sha256": "54124fe9d96193a00eed6615b06838d3f3aa31f17e9e8e91814f1b98d4ec6f95",
+     "verified_against": "lfs.sha256"
+    }
+   ],
+   "path": "/scratch/zha.j/efficient_reasoning/data/raw/iamjanvijay__gsm8k"
+  },
+  {
+   "kind": "dataset",
+   "repo": "openai/gsm8k",
+   "revision": "740312add88f781978c0658806c59bc2815b9866",
+   "excluded": [],
+   "fetched_utc": "2026-12-15T23:09:34Z",
+   "files": [
+    {
+     "file": ".gitattributes",
+     "size": 1610,
+     "sha256": "0209b6c969d1b93c1fc521b6da74b1561d6933e6be7b3a223c3aa9ef6a3f6dbc",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "README.md",
+     "size": 7935,
+     "sha256": "a17e882503578c9e324560630e31017617714ee025c87cf4fea6fd916895f3c1",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "eval.yaml",
+     "size": 920,
+     "sha256": "a115b103292f0d24a1483de6b5eac826292bd6c66f7f9f8fc31ffbc560260984",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "main/test-00000-of-00001.parquet",
+     "size": 419088,
+     "sha256": "ee7b8da9e381df27b9e3f7758a159ab2bdaa4dbaa910546cbbc47e0cb44e4f59",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "main/train-00000-of-00001.parquet",
+     "size": 2306545,
+     "sha256": "ea82612ea9582142387730c793eb67d3b12849002bc0b7fa6f8efafa7351419d",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "socratic/test-00000-of-00001.parquet",
+     "size": 486995,
+     "sha256": "477dba7028204b465491b8f346ec774262ccd77147d942a0881e94cc6da7c99e",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "socratic/train-00000-of-00001.parquet",
+     "size": 2677259,
+     "sha256": "54eb5fd2105a9126ac6410541b2e9dbe0199701258957c9af02d9ed675c90378",
+     "verified_against": "lfs.sha256"
+    }
+   ],
+   "path": "/scratch/zha.j/efficient_reasoning/data/raw/openai__gsm8k"
+  },
+  {
+   "kind": "model",
+   "repo": "mistralai/Mistral-7B-Instruct-v0.3",
+   "revision": "c170c708c41dac9275d15a8fff4eca08d52bab71",
+   "excluded": [
+    "consolidated.safetensors"
+   ],
+   "fetched_utc": "2026-12-15T23:15:31Z",
+   "files": [
+    {
+     "file": ".gitattributes",
+     "size": 1519,
+     "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "README.md",
+     "size": 7893,
+     "sha256": "3166974023134d972368b585d730fa5f70100873684f90a10a773b20e80b30ba",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "config.json",
+     "size": 601,
+     "sha256": "affafc6478ec0fd07a32f0ca57aa2fc57743f4d17d6730f86a96ac24d1507f99",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "generation_config.json",
+     "size": 116,
+     "sha256": "b4669f1b8f4185324bd9b12a69e85a1ad2289bc48111ef739cfaaea3bba6b0a9",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "model-00001-of-00003.safetensors",
+     "size": 4949453792,
+     "sha256": "ce6fb6f6f4d0183f4813cbf4ece24109da629a08d4210da46f77e1d8b0bd5c19",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "model-00002-of-00003.safetensors",
+     "size": 4999819336,
+     "sha256": "8c0e72f148366b6a3709e002a98706a33d31aec8515090c856c95b2044f92ae0",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "model-00003-of-00003.safetensors",
+     "size": 4546807800,
+     "sha256": "905dd405363e43d95779c1c1155a2dbfd36155914ae95dbd934e12e490cfb4ca",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "model.safetensors.index.json",
+     "size": 23950,
+     "sha256": "e489ba553b87cde188d921b1a8283c2e0b9d33d635b88147d96ff0fcd6250016",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "params.json",
+     "size": 202,
+     "sha256": "8a64b8657de37af1f828eef1517dc186247938d66e7fea2c78c31d5b9071efe6",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "special_tokens_map.json",
+     "size": 414,
+     "sha256": "6fa06efa2785e450051989a6f8fb4416b10149ded485ddd3f127a40734f5cfd0",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "tokenizer.json",
+     "size": 1961548,
+     "sha256": "e553af6fff7d7ad76e830608b218c5c0b0822998d5a1a96099a74cd3c1cb1a49",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "tokenizer.model",
+     "size": 587404,
+     "sha256": "37f00374dea48658ee8f5d0f21895b9bc55cb0103939607c8185bfd1c6ca1f89",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "tokenizer.model.v3",
+     "size": 587404,
+     "sha256": "37f00374dea48658ee8f5d0f21895b9bc55cb0103939607c8185bfd1c6ca1f89",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "tokenizer_config.json",
+     "size": 140874,
+     "sha256": "0533dec9cfe319163801b6618d0f3ec9cfa126b6288e3df5deca6e32acb09cd2",
+     "verified_against": "git blob sha1"
+    }
+   ],
+   "path": "/scratch/zha.j/efficient_reasoning/models/Mistral-7B-Instruct-v0.3"
+  },
+  {
+   "kind": "model",
+   "repo": "Qwen/Qwen2.5-7B-Instruct",
+   "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+   "excluded": [],
+   "fetched_utc": "2026-12-15T23:15:43Z",
+   "files": [
+    {
+     "file": ".gitattributes",
+     "size": 1519,
+     "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "LICENSE",
+     "size": 11343,
+     "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "README.md",
+     "size": 6240,
+     "sha256": "f366f33bbf6bcadbb7d87f0a21a7b65584a56b8d58b0743c77c88bee625b93a6",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "config.json",
+     "size": 663,
+     "sha256": "7463bb0ea78315365e6c6b74de4e73bbcc8359dfb0c5a737584e077d42c0b03c",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "generation_config.json",
+     "size": 243,
+     "sha256": "3a8f9087e486054c8a4a08dae2e5a3ba62e23da212b5b8c08bc42cb983c3459f",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "merges.txt",
+     "size": 1671839,
+     "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "model-00001-of-00004.safetensors",
+     "size": 3945441440,
+     "sha256": "a1333e6293854747c481288ea83b348226af178dd565c49b6f9495ba1966aba7",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "model-00002-of-00004.safetensors",
+     "size": 3864726352,
+     "sha256": "f5d25a2772cb825164a2a2c0fb6d51a87e282abf21e4dd75bc5cfb3cd0ea6185",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "model-00003-of-00004.safetensors",
+     "size": 3864726424,
+     "sha256": "8efdec4c1bc12317ae1a38dc42b595ce777738a64deea3fcb8a0a91381bcdfd5",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "model-00004-of-00004.safetensors",
+     "size": 3556377672,
+     "sha256": "1a72d403cdf0c1ec3cb7f289f17b394a01e64394c2e9b3c0f94dbce3faf879bd",
+     "verified_against": "lfs.sha256"
+    },
+    {
+     "file": "model.safetensors.index.json",
+     "size": 27752,
+     "sha256": "624bf7c47cd12468fdc16e38a47cf4f19e0415b859a223ba3c027eed2f0e1028",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "tokenizer.json",
+     "size": 7031645,
+     "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "tokenizer_config.json",
+     "size": 7305,
+     "sha256": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+     "verified_against": "git blob sha1"
+    },
+    {
+     "file": "vocab.json",
+     "size": 2776833,
+     "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+     "verified_against": "git blob sha1"
+    }
+   ],
+   "path": "/scratch/zha.j/efficient_reasoning/models/Qwen2.5-7B-Instruct"
+  }
+ ]
+}

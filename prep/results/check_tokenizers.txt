@@ -1,0 +1,15 @@
+transformers 5.6.2 tokenizers 0.22.2
+
+== qwen: class=Qwen2Tokenizer vocab=151665 bos=None eos='<|im_end|>' pad='<|endoftext|>'
+system+user prompt: '<|im_start|>system\nYou are a helpful assistant. Please solve the following problem step by step. At the end, output the final **answer only in the JSON format**:\n\n{"answer": "[numeric answer only]"}<|im_end|>\n<|im_start|>user\nNatalia sold clips to 48 of her friends in April, and then she sold half as many clips in May. How many clips did Natalia sell altogether in April and May?<|im_end|>\n<|im_start|>assistant\n'
+with assistant turn (tail): 'il and May?<|im_end|>\n<|im_start|>assistant\nStep... \n{"answer": "72"}<|im_end|>\n'
+template has {% generation %} markers (assistant-only masks): False
+
+== mistral: class=LlamaTokenizer vocab=32768 bos='<s>' eos='</s>' pad=None
+system+user prompt: '<s>[INST] You are a helpful assistant. Please solve the following problem step by step. At the end, output the final **answer only in the JSON format**:\n\n{"answer": "[numeric answer only]"}\n\nNatalia sold clips to 48 of her friends in April, and then she sold half as many clips in May. How many clips did Natalia sell altogether in April and May?[/INST]'
+with assistant turn (tail): 'd Natalia sell altogether in April and May?[/INST] Step... \n{"answer": "72"}</s>'
+template has {% generation %} markers (assistant-only masks): False
+
+== 100 demo rationales: Qwen tokens median=233.0 range=96-492
+re-encoding joined token_text with Qwen gives the same token count: 100/100; decode round-trip exact: 100/100; traces with U+FFFD: 3
+Mistral/Qwen token ratio: median=1.121 min=1.043 max=1.248
