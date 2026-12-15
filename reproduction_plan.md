@@ -1,0 +1,131 @@
+# Reproducing greedy token pruning on GSM8K
+
+**Plan as of 15 December 2026 · One researcher, four weeks, intermittent access to one H200**
+
+First reproduce the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). Then extend the same pruning paths below 70% retention. The main question is whether the student loses the benefit of reasoning supervision gradually or abruptly as the traces get shorter.
+
+**What the paper resolves.** [Figure 2b](https://aclanthology.org/2026.acl-long.1419.pdf#page=5) uses Llama-2-7B-Chat as the student. Figure 6b repeats the experiment with Mistral-7B-Instruct-v0.3. Both show student accuracy at 90%, 80% and 70% reasoning retention, plus full-trace and zero-shot references. Mistral's greedy curve is about 69–73% across those three points, read visually. Its zero-shot accuracy is 31.46% in Table 2. The broader horizontal axes in [Figures 3](https://aclanthology.org/2026.acl-long.1419.pdf#page=6) and [5](https://aclanthology.org/2026.acl-long.1419.pdf#page=8) concern token categories and pruning ranks. **Student accuracy below 70% remains unresolved by these figures.**
+
+**Scope.** Here 10% means retaining about one tenth of each rationale, keeping the same questions and final answers. Reducing the number of demonstrations is a separate experiment. The primary reproduction covers one published panel and a subset of baselines. The sparse sweep is an extension. No Explorer job, install, model download or training run was performed for this plan.
+
+> **Temporary Explorer rule.** Until Northeastern explicitly announces that the MGHPCC cooling-related capacity issue is resolved, stop affected execution and report any compute-capacity failure. Include the job ID if available, time, partition, exact scheduler reason and last durable output. No automatic retries, requeueing, partition changes or fallback jobs. A pending job is not a failed job. Leave it in place and report a capacity hold as pending. An available node does not establish recovery. Check [NEU Research Computing updates](https://rc.northeastern.edu/status-updates/) or an official NEU notice. I could not verify a restoration notice.
+
+## 1. A first check using released data
+
+I replayed the deletion order in the [authors' 100 Qwen/Qwen JOINT demonstration traces](https://github.com/iamjanvijay/greedy-token-pruner/blob/6c7e75a66051b8c354755659e02a5993d406447c/docs/data/category-prompt-response-qwen-2.5-7b-qwen-2.5-7b-reason-answer-gsm8k-train.jsonl). All 100 IDs were unique. Each trace had a permutation of deletion steps from 1 through its length. Of 24,492 annotated tokens, 6,044 were labeled `SYMBOLIC_MATH`.
+
+| Reasoning kept | Original symbolic math tokens surviving, pooled | Traces with none left, out of 100 | Expected empty traces with uniform pruning |
+|---:|---:|---:|---:|
+| 70% | 91.7% | 0 | <0.01 |
+| 50% | 73.9% | 0 | <0.01 |
+| 30% | 45.7% | 1 | <0.01 |
+| 20% | 30.5% | 1 | 0.03 |
+| 10% | 13.4% | 5 | 1.00 |
+| 5% | 5.4% | 21 | 7.65 |
+
+At 5%, greedy retains slightly more symbolic math overall than a uniform draw would, yet more questions lose every such token. This is why the study should measure both average accuracy and how many traces lose a whole class of content. The demo uses the authors' token positions, before Mistral retokenization. Its selection and category labels limit generalization. This check provides **no student accuracy or evidence of a collapse threshold**.
+
+<details>
+<summary>Replay the table without a GPU from the pinned authors' repository root</summary>
+
+~~~python
+import json
+from math import comb
+from pathlib import Path
+
+path = Path("docs/data/category-prompt-response-qwen-2.5-7b-qwen-2.5-7b-reason-answer-gsm8k-train.jsonl")
+rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+assert len(rows) == len({x["question_id"] for x in rows}) == 100
+for pct in (70, 50, 30, 20, 10, 5):
+    total = kept = empty = 0
+    expected = 0.0
+    for row in rows:
+        tokens = row["reason_tokens_json"]
+        n = len(tokens)
+        k = n * pct // 100
+        assert sorted(t["deleted_step"] for t in tokens) == list(range(1, n + 1))
+        math = [t for t in tokens if t["category"] == "SYMBOLIC_MATH"]
+        survivors = sum(t["deleted_step"] > n - k for t in math)
+        total += len(math)
+        kept += survivors
+        empty += survivors == 0
+        expected += comb(n - len(math), k) / comb(n, k)
+    print(pct, round(100 * kept / total, 1), empty, round(expected, 2))
+~~~
+
+</details>
+
+## 2. Reuse on NEU Explorer
+
+I checked directory entries, symlinks, model configurations, package metadata, Slurm and an existing container log over read-only SSH on 15 December. Paths below use `$SCRATCH` for the user's Explorer scratch directory. The inspection did not establish weight integrity, successful imports or GPU availability.
+
+| Asset observed | Decision |
+|---|---|
+| `$SCRATCH/cs6120/containers/vllm.sif`, 8.3 GiB. The pull script and a prior job log indicate **vLLM 0.19.1**, torch 2.10.0. | First choice for generation and scoring. Reuse the isolation settings `PYTHONNOUSERSITE=1` and empty `PYTHONPATH` from `~/cs6120/CS6120_Final_Project/slurm/demo_apptainer.slurm`. Do not reuse its multi-job demo launcher. |
+| `$SCRATCH/gemma4/venvs/vllm_host` and `$SCRATCH/gemma4/venvs/train` | Both point to an executable Python 3.12.14 and list torch 2.10.0 and Transformers 5.13.1. The first lists vLLM 0.19.1. The latter lists PEFT 0.21.0 and Accelerate 1.15.0. Use as references or for a smoke test. Create a separate pinned Axolotl training environment. Leave existing projects intact. |
+| `$SCRATCH/gemma4/models/Qwen3.8-27B` (18 shards, about 52 GiB) and `Qwen3-Coder-30B-A3B-Instruct` (16 shards) | The CS6120 27B entry is a symlink to the same files. The directory named Qwen3.8 declares the Qwen3.5 architecture. Verify provenance before any extension. Neither matches the paper's teacher. |
+| `$SCRATCH/gemma4/models/gemma-4-31b-it-qat-w4a16-ct` (one 22 GiB weights file and tokenizer) | Optional later teacher comparison. The corresponding E4B and 12B directories were empty. Avoid introducing quantization and a different model family in the first experiment. |
+| `~/on_policy_distillation/` | The phase-one adapter references Qwen3-4B-Instruct-2507. Phase two also has adapter files. The merged directory had an index but no weight shards. Existing MATH and AIME files do not supply the required GSM8K rollouts. The CS6120 and Gemma data directories contained unrelated tasks. |
+| Slurm on the login node | `gpu` showed an eight-hour limit and `gpu-short` two hours. Four nodes advertised H200 hardware. One GPU-partition node was listed as unresponsive, with no demonstrated cause. No allocation was attempted. Split work into resumable shards. |
+
+**Acquire separately.** I did not locate the paper's Qwen2.5-7B-Instruct, Mistral-7B-Instruct-v0.3, Llama-2-7B-Chat, GSM8K split or matching teacher trajectories in the locations checked. Use a dedicated `$SCRATCH/efficient_reasoning/` for model snapshots, environments, Hugging Face cache, immutable inputs and outputs. The login shell's configured `$HF_HOME` directory was absent. Persist small manifests and results outside scratch.
+
+**vLLM decision.** Keep 0.19.1 initially. Its documentation lists the [model families](https://docs.vllm.ai/en/v0.19.1/models/supported_models/) and [prompt log-probabilities](https://docs.vllm.ai/en/v0.19.1/api/vllm/sampling_params/). Test the exact weights and scoring behavior below. [v0.35.0](https://github.com/vllm-project/vllm/releases/tag/v0.35.0) is a newer candidate only if a verified compatibility or throughput issue warrants a separate benchmark. Log the exact image, runtime and package versions. Check `datasets`, `math_verify`, `jsonlines`, `json_repair` and plotting dependencies separately.
+
+## 3. Reproduce the published result first
+
+Use [Appendices B.1–B.5](https://aclanthology.org/2026.acl-long.1419.pdf#page=13) as the protocol and [commit 6c7e75a](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) as the implementation reference. Save the repository revision, dataset and model snapshot hashes, prompts, tokenizers, generation settings, software versions, seeds and example IDs with the run.
+
+1. **Freeze the split.** Use the paper's [GSM8K release](https://huggingface.co/datasets/greedy-token-pruner/gsm8k). The scripts refer to [iamjanvijay/gsm8k, main](https://huggingface.co/datasets/iamjanvijay/gsm8k/blob/main/README.md) with 6,973 train, 500 dev and 1,319 test. Compare normalized question hashes before treating them as interchangeable. Check for split overlap. Do all sizing, tuning and checkpoint selection on train/dev. Keep test labels sealed until the comparison is locked.
+2. **Generate once.** Use [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) as both teacher and pruner. Use the Appendix B.2 GSM8K prompt, native chat template, numeric JSON answer, 10 samples per training question, temperature 0.7 and top-p 1.0. Start with the code's 1,536-token limit. Retain all raw samples and parse flags, then select one uniformly at random from the verified correct samples with a fixed seed. Drop questions with no correct candidate. Reconcile filtering against the reported 6,650 accepted examples without forcing that count. Freeze this manifest before making variants.
+3. **Implement JOINT greedy pruning.** For each remaining reasoning token, delete that token alone and score the resulting reasoning plus the unchanged answer under teacher forcing, conditional on the question. Remove the token with the highest resulting summed log-probability, break ties by original index, and recompute scores after every deletion. Preserve prompt and answer IDs. Batch candidates, save the deletion order and resume from the last completed step. Reuse one nested path per trace across all retention targets. The ANS pruning ablation scores just the answer. It is distinct from training an answer-only student.
+4. **Match student token counts.** Rank deletions in Qwen token space. Decode and retokenize each candidate snapshot with the Mistral tokenizer. Target the floor of the requested fraction of the original student reasoning length. Choose the nearest reachable greedy snapshot by absolute count error, preferring fewer deletions on ties. Match controls to the realized count per example. Log any mismatch, malformed text, answer-boundary change or replacement character. Report exact-match coverage and a matched subset analysis if necessary. Never compare a nominal Qwen fraction with an unmeasured Mistral fraction.
+5. **Train independent students.** Use [Mistral-7B-Instruct-v0.3](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.3), the published Figure 6 student. It avoids making access to [Llama-2-7B-Chat](https://huggingface.co/meta-llama/Llama-2-7b-chat-hf) a dependency. The original models are already instruction-tuned. Start each condition from the same clean checkpoint. For the full-size reproduction use Axolotl SFT, cosine decay, learning rate `5e-6`, effective batch 28, 1,200 optimizer updates and best dev checkpoint. Use assistant-only loss including the final answer, BF16 and full-parameter updates as explicit implementation choices where the paper is underspecified. Test memory first. A LoRA or smaller-student run is a feasibility study, and must be labeled separately.
+6. **Evaluate unaided.** Give the student the question and task prompt only. Use greedy decoding, one answer, top-p 1.0, the same output cap and grader across conditions. Record normalized exact accuracy, JSON parse rate, truncation, repeated text, output tokens and paired per-question changes. Count unparseable and truncated outputs as failures. Audit disagreements with a more permissive numeric extractor to identify formatting failures.
+
+### What needs adapting in the release
+
+- [Sampling launcher](https://github.com/iamjanvijay/greedy-token-pruner/blob/6c7e75a66051b8c354755659e02a5993d406447c/code/scripts/sample_teacher.sh) uses test, temperature 0 and one sample. [Python sampler](https://github.com/iamjanvijay/greedy-token-pruner/blob/6c7e75a66051b8c354755659e02a5993d406447c/code/sample_teacher.py#L234-L263) writes the first success or an incorrect fallback. Implement the training protocol explicitly. Never train on these test outputs.
+- [Pruner](https://github.com/iamjanvijay/greedy-token-pruner/blob/6c7e75a66051b8c354755659e02a5993d406447c/code/prune_with_greedy.py#L298-L321) expects different source filenames, excludes short reasoning under 100 characters and applies a percentile filter (argument default 99). Track counts at every filter and apply them once to all arms. The [example commands](https://github.com/iamjanvijay/greedy-token-pruner/blob/6c7e75a66051b8c354755659e02a5993d406447c/code/scripts/prune_with_greedy.sh) run shard 0 of 4 and specify pruner-side ratios. Merge all shards and verify unique IDs. Script settings alone cannot establish a published accuracy point.
+- The [evaluation script](https://github.com/iamjanvijay/greedy-token-pruner/blob/6c7e75a66051b8c354755659e02a5993d406447c/code/evaluate_reasoning.py#L60-L95) conditions on supplied reasoning. It is useful for debugging pruning. Supply a separate student training config, snapshot materializer and question-only evaluation harness.
+- Before scaling, score 8 short cases with both vLLM `prompt_logprobs=1` and independent Transformers teacher forcing. Inspect individual token offsets, marker removal, end-of-turn tokens and selected deletions. Require agreement on all unambiguous winners. Recheck near-ties in higher precision and test interrupted vs uninterrupted pruning.
+
+## 4. Test for collapse
+
+| Stage | Conditions on the same training examples | Decision |
+|---|---|---|
+| A. Establish learnability | Untouched student, answer-only SFT, full-trace SFT | Full SFT should beat both controls on dev. If the advantage over answer-only is indistinguishable from noise, increase data or fix the training/evaluation pipeline first. |
+| B. Reproduce | JOINT, uniform random deletion and surprisal at 70%, 80%, 90%. Start with 70%. | Compare the direction and size of the greedy advantage with Figure 6b. Add TokenSkip and H2O for a complete panel if affordable. Report disagreement rather than tuning to match the plot. |
+| C. Extend | Continue JOINT and uniform to 50%, 30%, 20%, 10%, 5%. Reuse the 0% answer-only and 100% full endpoints. | Start with 30% and 10%. Add midpoints around the largest dev drop. Confirm the selected interval with new seeds and locked test data. |
+| D. Diagnose | At the two points surrounding a possible drop, compare physical deletion against full context with loss only on the selected reasoning and final answer. | Check how much is lost when the omitted context disappears. Masking retains context and its compute cost. Report remaining student tokens, loss weights and answer-token share. |
+
+Define the reasoning gain retained as
+
+$$
+G(\rho) = \frac{A_{\rho}-A_{\mathrm{answer}}}{A_{\mathrm{full}}-A_{\mathrm{answer}}}.
+$$
+
+Report raw accuracy and paired percentage-point changes first. A zero-token rationale still provides answer supervision. If the full-minus-answer gap is weak or its interval includes zero, leave the ratio uninterpreted. Allow values below 0 or above 1.
+
+**Proposed decision rule, to freeze before testing.** Call a region a candidate cliff if losing at most 10 percentage points of retention costs at least 5 points of accuracy and its local slope is at least twice the absolute slope in both neighboring intervals. Confirm a positive drop with a paired 95% interval excluding zero and consistent direction across at least three seeds. If a neighbor is missing, collect another point or leave the shape unresolved. Separately report where at most 10% of the reasoning gain remains. A steep decline, loss of the full-trace advantage and a parsing failure are different outcomes.
+
+Use paired bootstrap resampling over questions, including all conditions for each question, and show seed-specific results. Repeat trace selection and uniform masks in confirmation runs. Keep sample exposure, update schedule, example order and grading fixed for the primary comparison. Compare equal training-token budgets separately near the suspected transition. Include actual GPU-hours for generation, pruning, training and evaluation.
+
+**Optional comparison.** At equal total rationale-token budget, train on full explanations for a random subset of questions and answer-only targets for the rest. Compare against short explanations on every question. This tests whether distributing supervision across more problems matters.
+
+## 5. Schedule and cost controls
+
+The first GPU allocation should answer a feasibility question. [Appendix B.5](https://aclanthology.org/2026.acl-long.1419.pdf#page=16) reports about 20 hours on eight H100s to prune 8,000 GSM8K samples from 100% to 70% retention. That is **160 H100 GPU-hours for pruning alone**. A proportional estimate for 256 similarly distributed examples is 5.12 H100 GPU-hours. It is not an H200 benchmark. Extra student training, longer prompts and the sparse sweep are additional costs.
+
+For a trace with $n$ pruner tokens, stopping at $k$ requires $[n(n+1)-k(k+1)]/2$ candidate scores. At 250 reasoning tokens, stopping at 175 takes 15,975 candidates. Going to 25 takes 31,050 total. Shorter candidates are cheaper, so measure wall time by length bucket. Score shared deletion paths once and store compact ranks. The 0% endpoint needs no pruning.
+
+| Week | Work and stopping point |
+|---|---|
+| 1 | Freeze software, source revisions, data splits and grading tests. Test 32 examples across length buckets, including 8 scoring parity cases. Benchmark generation, pruning to 70% and 10%, and a short SFT run. Forecast total cost using measured rates and remaining quota. |
+| 2 | Start with a fixed 256-example subset stratified by trace length. Establish the controls and compare greedy with uniform at 70%. For this small pilot use about five passes over the data, roughly 46 updates at batch 28. Running 1,200 updates on 256 examples would badly change the exposure. Check learning before scaling. |
+| 3 | If affordable, scale toward the paper's data and schedule. Otherwise freeze one feasible sample size, rerun controls at that size, label the result a scaled replication, and spend remaining budget on the sparse points. Keep subset membership constant across the curve. |
+| 4 | Confirm the largest candidate drop, run the context control and report the locked test results. If capacity or quota is insufficient, finish with measured costs, completed comparisons and explicit unknowns. |
+
+For every shard save the last completed example, in-progress deletion order, RNG state, input hash and timing. Save optimizer, scheduler and adapter or model state for training. Reserve enough time to checkpoint before wall time. Keep original projects and environments read-only.
+
+**Deliverable.** One figure of student accuracy versus actual retained reasoning fraction with zero-shot, answer-only and full-SFT references. Beside it show retained gain, format failures, symbolic-content loss and total GPU cost. Release a run manifest, paired predictions, data construction and scoring tests, and a few before/after examples. A smooth curve or a failure to detect a threshold is a valid result.
