@@ -1,0 +1,3 @@
+# Ignore all reference files for easier git management
+Reference/*
+!Reference/.gitkeep
