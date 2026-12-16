@@ -1,7 +1,7 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status, 16 December 2026: setup, data checks, GPU smoke tests and a pruning-parity check are done. No student model has been trained yet, so there are no accuracy results.**
+**Status on 16 December 2026 (ET)** — Setup, data checks, GPU smoke tests and a pruning-parity check are done. [Pruning benchmark 12653874](#pruning-speed-benchmark) has been submitted. Student accuracy and benchmark speedups remain unreported.
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
@@ -18,7 +18,31 @@ Once the published panel is reproduced, the plan extends the same pruning paths 
 | Python environments | Built on a CPU node; both work on an H200 |
 | GPU smoke tests, one H200 | Passed: inference and scoring ([job 12643960](prep/results/er_smoke_gpu_12643960.out)), training after the mslk fix ([12644796](prep/results/er_smoke_gpu_12644796.out), [12644961](prep/results/er_smoke_gpu_12644961.out)) |
 | Pruning parity, vLLM against FP32 Transformers, one H200 | Passed on all 67 clear-cut steps ([job 12648679](prep/results/er_prune_parity_12648679.out), [comparison](prep/results/parity_hf_12648679.json)). Slurm marks the job failed because vLLM scores are not reproducible run to run (below) |
-| Teacher sampling, pruning, student training, evaluation | Not started |
+| Pruning speed | [Job 12653874](#pruning-speed-benchmark) submitted on one H200, with a one-hour limit |
+| Main teacher sampling, pruning, student training, evaluation | Not started |
+
+### Pruning speed benchmark
+
+Slurm accepted job `12653874` on `gpu-short` at **2026-12-16 01:28:26 ET** for one H200 with `Requeue=0`. At **01:29:29 ET** the job was still **PENDING** with `Reason=Nodes_required_for_job_are_DOWN,_DRAINED_or_reserved_for_jobs_in_higher_priority_partitions`. No GPU had been allocated or benchmark measurements saved. The job was left queued under the temporary [Explorer rules](AGENTS.md).
+
+[bench_prune.py](prep/bench_prune.py) replays ten fixed JOINT deletion steps twice per variant. Eight come from job 12648679, split evenly between clear and close FP32 decisions. Two more use the first step of 250- and 392-token train demonstrations, with fresh FP32 scoring in this job. The local CPU replay verified 508,113 candidate token positions per pass. Each variant considers every remaining token and includes the answer and turn ending in its score. A different winner cannot change the next benchmark input.
+
+| Variant | Compare against | Change being measured |
+|---|---|---|
+| `base` | Reference timing | vLLM 0.19.1, 16,384-token scheduler budget, one call per state, top-1 plus observed token |
+| `no_decode` | `base` | Disable detokenization |
+| `observed` | `no_decode` | Request only the observed token with `prompt_logprobs=0` |
+| `flat` | `observed` | Read flat log-probability arrays directly after checking token alignment |
+| `packed` | `flat` | Submit candidates from all ten states in one call at the same 16,384-token budget |
+| `flat32`, `flat64` | `flat`, then `flat32` | Raise the token budget to 32,768, then 65,536, with separate calls per state |
+| `dense` | `base` | Whole-backend comparison with [PyTorch BF16 teacher forcing](prep/bench_torch.py), chunked output projection and GPU score reduction |
+| `shared` | `dense` | Reuse the KV cache and cumulative reasoning scores for the common prefix of each 32-candidate group |
+
+The [job script](prep/bench_prune.slurm) separates model loads from timing. Timed work includes building candidates, scoring and returning candidate totals to the CPU. Compare summed wall time over the same ten states using `speedup_vs_parent`. The variants share the same input construction and ranking rule. Their speedups need fresh measurement before combining them. This benchmark measures individual steps, so a full 70% pruning run on representative lengths is still needed to revise the pilot budget.
+
+The summary separates FP32 disagreements above 0.5 nats from close decisions and repeat flips. Clear disagreements fail the final check after saving the results. Near-ties remain diagnostic. There is no approximate pruning, deterministic-kernel switch or automatic reranking. The offline [bookkeeping tests](prep/test_bench_prune.py) and [tiny random Qwen2 CPU comparisons](prep/test_bench_torch.py) passed before submission.
+
+To check this run later, use `sacct -j 12653874 --format=JobID,State,Elapsed,ExitCode,Reason` on Explorer. The log is in `/scratch/zha.j/efficient_reasoning/logs/er_prune_bench_12653874.out`. The job saves measurements under `/scratch/zha.j/efficient_reasoning/bench/12653874/` and copies completed phases to `~/efficient_reasoning/manifests/bench_12653874/`. Start with `summary.json` once available. The per-phase JSON files contain timings, candidate totals and winners.
 
 ### Pinned inputs
 
