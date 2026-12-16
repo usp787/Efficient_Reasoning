@@ -103,3 +103,14 @@ python -I prep/check_tokenizers.py <copy root> <tokenizer root> # once per trans
 ```
 
 Both exit with status 1 if any check fails.
+
+## Next Optimization Ideas for PyTorch Pruning
+
+In benchmark `12653874`, the shared-prefix PyTorch BF16 scorer (`shared` in [prep/bench_torch.py](prep/bench_torch.py)) reached **~77.0k logical tokens/s** (6.60 s mean per pass, **2.44×** faster than `base` and **2.09×** faster than `dense`), with **0 clear misses**, **0 repeat flips**, and only **1 close miss** (compared to 5 across all vLLM variants and 3 for `dense`). In contrast, vLLM tuning plateaued at **1.26×** (`packed` / `flat64`).
+
+Before scaling toward the full 6,650-example sweep, the following lossless optimizations on `shared` are worth benchmarking:
+
+- **Reduce `lm_head` + `log_softmax` memory bandwidth.** In `target_logprobs` ([prep/bench_torch.py](prep/bench_torch.py)), Qwen2.5's 152,064-token vocabulary is projected in 1,024-token chunks and materialized as full FP32 `log_softmax` tensors in HBM before gathering one target entry per position. Try increasing `chunk` (an H200 has 140 GiB VRAM), replacing `log_softmax` + `gather` with `-F.cross_entropy(..., reduction="none")`, or testing a fused linear cross-entropy kernel (e.g., Liger-Kernel) that avoids materializing the full vocabulary logits in HBM.
+- **Increase GPU utilization on short suffixes and late steps.** With a fixed `tile=32`, later deletion positions (and late pruning steps near 10% retention) leave only ~10–50 suffix tokens per candidate (~300–1,600 tokens per forward pass), which underutilizes an H200. Test adaptive tile sizes, batching short suffix tiles across multiple examples in parallel, and `torch.compile` on the model forward. Also verify which SDPA kernel is dispatched when `past_key_values` is passed for rectangular causal attention (ensure it does not fall back from FlashAttention to a slower path).
+- **Run a short end-to-end calibration first.** Because `12653874` timed individual fixed steps (with the 250- and 392-token examples at step 0), measure `shared` over complete 100% → 70% → 10% pruning trajectories on 4–8 representative-length traces before locking the final dataset size (full 6,650 examples vs. a fixed scaled subset).
+
