@@ -50,11 +50,15 @@ $AX "$EX/bin/python" -I -c "import vllm, torch, transformers, datasets, pyarrow,
 print('EXTRAS OK vllm', vllm.__version__, 'torch', torch.__version__, 'cuda', torch.version.cuda, 'transformers', transformers.__version__, 'datasets', datasets.__version__)"
 
 # 2. Training env: isolated venv on the container's Python. Run training as
-#    APPTAINERENV_PREPEND_PATH=$ROOT/envs/axolotl-0.21.1/bin APPTAINERENV_PYTHONNOUSERSITE=1 \
+#    APPTAINERENV_PREPEND_PATH=$ROOT/envs/axolotl-0.21.1/bin APPTAINERENV_PYTHONNOUSERSITE=1 APPTAINERENV_MSLK_PYTHON_ONLY=1 \
 #      apptainer exec --nv --cleanenv -B /scratch $SIF axolotl train <cfg> --launcher python
 #    Axolotl's default launcher runs `accelerate launch` from PATH. Without the prepend that is the container's
 #    /usr/local/bin/accelerate (Accelerate 1.13.0 on the container's Python, which has no Axolotl), not the env's 1.15.0.
 #    `--launcher python` also avoids the accelerate subprocess for single-GPU training.
+#    MSLK_PYTHON_ONLY=1: xformers pulls in mslk, and mslk 1.1.1+cu126 (the newest mslk built for CUDA 12) was compiled
+#    against an older torch. Its native library cannot load with torch 2.14.1 even on a GPU node (two c10 symbols are
+#    missing; GPU job 12643960). torchao and peft then fail to import and transformers cannot load any model.
+#    mslk's own switch skips the native library, as xformers does by itself; BF16 SFT does not use those kernels.
 TR=$ROOT/envs/axolotl-0.21.1
 CU=https://download.pytorch.org/whl/cu126
 rm -rf "$TR"
@@ -67,7 +71,8 @@ $AX "$TR/bin/python" -m pip freeze > "$ROOT/envs/axolotl-0.21.1-freeze.txt"
 $AX "$TR/bin/python" -m pip check
 # Metadata check only. `import transformers/peft/axolotl` cannot succeed on a CPU node: torchao loads mslk.so, which
 # links libcuda.so.1 and libnvidia-ml.so.1 (driver libraries that `apptainer exec --nv` provides on a GPU node).
-# Job 12640624 (2026-12-15) failed exactly there after a complete install; test imports in the first GPU job.
+# Job 12640624 (2026-12-15) failed exactly there after a complete install. On a GPU node mslk still fails (see above);
+# imports and a model load are tested by smoke_gpu.slurm.
 $AX "$TR/bin/python" -I -c "import importlib.metadata as m; v = {p: m.version(p) for p in ['axolotl','torch','transformers','peft','trl','accelerate','torchao','xformers']}; \
 assert '+cu126' in v['torch'], v['torch']; print('AXOLOTL INSTALLED', v)"
 # With the PATH prepend, every launcher Axolotl may call must come from the training env.

@@ -1,0 +1,183 @@
+job=12643960 node=d4053 partition=gpu-short gpus=0 start=2026-12-15T21:14:57-05:00
+NVIDIA H200, 570.86.15, 143771 MiB
+| NVIDIA-SMI 570.86.15              Driver Version: 570.86.15      CUDA Version: 12.8     |
+LOCKTEST scratch flock OK
+
+== STEP train-cli start 2026-12-15T21:14:57-05:00
+usage: accelerate <command> [<args>]
+Accelerate CLI tool: error: unrecognized arguments: --version
+STEP train-cli FAIL rc=2 (202s; rc 124 = step time limit)
+
+== STEP train-gpu start 2026-12-15T21:18:19-05:00
+W1215 21:19:02.965000 1913801 torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+ERROR:root:Could not load the library 'mslk.so'!
+
+
+Could not load this library: /scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/mslk/mslk.so
+
+
+
+ERROR:root:Could not load the library 'mslk.so'!
+
+
+Could not load this library: /scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/mslk/mslk.so
+
+
+
+ERROR:root:Could not load the library 'mslk.so'!
+
+
+Could not load this library: /scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/mslk/mslk.so
+
+
+
+WARNING:xformers:WARNING[XFORMERS]: mslk's native library could not be loaded, probably because it was built for a different version of PyTorch, so mslk is running in python-only mode. The default attention backends are unaffected on CUDA, but ops that need mslk's native kernels (e.g. MemoryEfficientAttentionCutlassBlackwellOp) won't work.
+  See https://github.com/meta-pytorch/MSLK#release-compatibility-table
+  Error: Could not load this library: /scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/mslk/mslk.so
+IMPORTS {'torch': '2.14.1+cu126', 'transformers': '5.20.1', 'trl': '1.14.1', 'accelerate': '1.15.0', 'xformers': '0.0.36', 'bitsandbytes': '0.50.2', 'axolotl': '0.21.1'} failed: ['import peft: OSError: Could not load this library: /scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/mslk/mslk.so', 'import torchao: OSError: Could not load this library: /scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/mslk/mslk.so']
+torch 2.14.1+cu126 cuda 12.6 device NVIDIA H200 capability (9, 0) total 139.8 GiB
+bf16 matmul OK: 7 TFLOP/s (rough)
+boundary checks OK: 120 prompt tokens, 119 supervised (last: '</s>')
+W1215 21:19:41.465000 1913801 torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+Traceback (most recent call last):
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/utils/import_utils.py", line 2600, in __getattr__
+    module = self._get_module(self._class_to_module[name])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/utils/import_utils.py", line 2831, in _get_module
+    raise e
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/utils/import_utils.py", line 2829, in _get_module
+    return importlib.import_module("." + module_name, self.__name__)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/models/mistral/modeling_mistral.py", line 18, in <module>
+    from ...modeling_layers import (
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/modeling_layers.py", line 37, in <module>
+    from .modeling_utils import LoadStateDictConfig, PreTrainedModel, _get_resolved_checkpoint_files
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/modeling_utils.py", line 94, in <module>
+    from .quantizers import HfQuantizer
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/quantizers/__init__.py", line 14, in <module>
+    from .auto import AutoHfQuantizer, AutoQuantizationConfig, register_quantization_config, register_quantizer
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/quantizers/auto.py", line 73, in <module>
+    from .quantizer_torchao import TorchAoHfQuantizer
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/quantizers/quantizer_torchao.py", line 42, in <module>
+    from torchao.prototype.safetensors.safetensors_support import (
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/torchao/prototype/safetensors/safetensors_support.py", line 7, in <module>
+    from torchao.prototype.safetensors.safetensors_utils import (
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/torchao/prototype/safetensors/safetensors_utils.py", line 36, in <module>
+    "Float8MMConfig": torchao.float8.inference.Float8MMConfig,
+                      ^^^^^^^^^^^^^^
+AttributeError: module 'torchao' has no attribute 'float8'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/scratch/zha.j/efficient_reasoning/smoke/12643960/smoke_train.py", line 63, in <module>
+    model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16, device_map="cuda", attn_implementation="sdpa")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/models/auto/auto_factory.py", line 365, in from_pretrained
+    explicit_local_code = has_local_code and not _get_model_class(
+                                                 ^^^^^^^^^^^^^^^^^
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/models/auto/auto_factory.py", line 183, in _get_model_class
+    supported_models = model_mapping[type(config)]
+                       ~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/models/auto/auto_factory.py", line 611, in __getitem__
+    return self._load_attr_from_module(model_type, model_name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/models/auto/auto_factory.py", line 625, in _load_attr_from_module
+    return getattribute_from_module(self._modules[module_name], attr)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/models/auto/auto_factory.py", line 537, in getattribute_from_module
+    if hasattr(module, attr):
+       ^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/lib/python3.12/site-packages/transformers/utils/import_utils.py", line 2688, in __getattr__
+    raise ModuleNotFoundError(import_error_message) from e
+ModuleNotFoundError: Could not import module 'MistralForCausalLM'. Are this object's requirements defined correctly? Set the logging verbosity to DEBUG for the original import error.
+STEP train-gpu FAIL rc=1 (83s; rc 124 = step time limit)
+
+== STEP vllm start 2026-12-15T21:19:42-05:00
+vllm 0.19.1 torch 2.10.0+cu129 cuda 12.9 transformers 5.5.4
+INFO 12-15 21:20:32 [utils.py:233] non-default args: {'dtype': 'bfloat16', 'max_model_len': 3584, 'gpu_memory_utilization': 0.8, 'disable_log_stats': True, 'model': '/scratch/zha.j/efficient_reasoning/models/Qwen2.5-7B-Instruct'}
+INFO 12-15 21:20:54 [model.py:549] Resolved architecture: Qwen2ForCausalLM
+INFO 12-15 21:20:54 [model.py:1678] Using max model len 3584
+INFO 12-15 21:20:54 [scheduler.py:238] Chunked prefill is enabled with max_num_batched_tokens=16384.
+INFO 12-15 21:20:54 [vllm.py:790] Asynchronous scheduling is enabled.
+(EngineCore pid=1919012) INFO 12-15 21:20:54 [core.py:105] Initializing a V1 LLM engine (v0.19.1) with config: model='/scratch/zha.j/efficient_reasoning/models/Qwen2.5-7B-Instruct', speculative_config=None, tokenizer='/scratch/zha.j/efficient_reasoning/models/Qwen2.5-7B-Instruct', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=3584, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=None, enforce_eager=False, enable_return_routed_experts=False, kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, kv_cache_metrics=False, kv_cache_metrics_sample=0.01, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False), seed=0, served_model_name=/scratch/zha.j/efficient_reasoning/models/Qwen2.5-7B-Instruct, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['none'], 'splitting_ops': ['vllm::unified_attention', 'vllm::unified_attention_with_output', 'vllm::unified_mla_attention', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::mamba_mixer', 'vllm::short_conv', 'vllm::linear_attention', 'vllm::plamo2_mamba_mixer', 'vllm::gdn_attention_core', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::kda_attention', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_images_per_batch': 0, 'compile_sizes': [], 'compile_ranges_endpoints': [16384], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'size_asserts': False, 'alignment_asserts': False, 'scalar_asserts': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'enable_sp': False, 'fuse_gemm_comms': False, 'fuse_allreduce_rms': False}, 'max_cudagraph_capture_size': 512, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': True, 'static_all_moe_layers': []}
+(EngineCore pid=1919012) INFO 12-15 21:20:55 [parallel_state.py:1400] world_size=1 rank=0 local_rank=0 distributed_init_method=tcp://10.99.104.53:56897 backend=nccl
+(EngineCore pid=1919012) INFO 12-15 21:20:55 [parallel_state.py:1716] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, EP rank N/A, EPLB rank N/A
+(EngineCore pid=1919012) INFO 12-15 21:20:56 [gpu_model_runner.py:4735] Starting to load model /scratch/zha.j/efficient_reasoning/models/Qwen2.5-7B-Instruct...
+(EngineCore pid=1919012) INFO 12-15 21:20:59 [cuda.py:334] Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore pid=1919012) INFO 12-15 21:20:59 [flash_attn.py:596] Using FlashAttention version 3
+(EngineCore pid=1919012) <frozen importlib._bootstrap_external>:1301: FutureWarning: The cuda.cudart module is deprecated and will be removed in a future release, please switch to use the cuda.bindings.runtime module instead.
+(EngineCore pid=1919012) <frozen importlib._bootstrap_external>:1301: FutureWarning: The cuda.nvrtc module is deprecated and will be removed in a future release, please switch to use the cuda.bindings.nvrtc module instead.
+(EngineCore pid=1919012) INFO 12-15 21:20:59 [weight_utils.py:848] Prefetching checkpoint files into page cache started (in background)
+(EngineCore pid=1919012) Loading safetensors checkpoint shards:   0% Completed | 0/4 [00:00<?, ?it/s]
+(EngineCore pid=1919012) INFO 12-15 21:21:12 [weight_utils.py:825] Prefetching checkpoint files: 10% (1/4)
+(EngineCore pid=1919012) INFO 12-15 21:21:12 [weight_utils.py:825] Prefetching checkpoint files: 20% (2/4)
+(EngineCore pid=1919012) INFO 12-15 21:21:12 [weight_utils.py:825] Prefetching checkpoint files: 30% (3/4)
+(EngineCore pid=1919012) Loading safetensors checkpoint shards:  25% Completed | 1/4 [00:18<00:55, 18.54s/it]
+(EngineCore pid=1919012) INFO 12-15 21:21:18 [weight_utils.py:825] Prefetching checkpoint files: 40% (4/4)
+(EngineCore pid=1919012) INFO 12-15 21:21:18 [weight_utils.py:843] Prefetching checkpoint files into page cache finished in 18.71s
+(EngineCore pid=1919012) Loading safetensors checkpoint shards:  50% Completed | 2/4 [00:19<00:16,  8.01s/it]
+(EngineCore pid=1919012) Loading safetensors checkpoint shards:  75% Completed | 3/4 [00:19<00:04,  4.64s/it]
+(EngineCore pid=1919012) Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:20<00:00,  3.05s/it]
+(EngineCore pid=1919012) Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:20<00:00,  5.10s/it]
+(EngineCore pid=1919012) 
+(EngineCore pid=1919012) INFO 12-15 21:21:20 [default_loader.py:384] Loading weights took 20.57 seconds
+(EngineCore pid=1919012) INFO 12-15 21:21:20 [gpu_model_runner.py:4820] Model loading took 14.25 GiB memory and 23.492888 seconds
+(EngineCore pid=1919012) INFO 12-15 21:21:26 [backends.py:1051] Using cache directory: /scratch/zha.j/efficient_reasoning/cache/vllm/torch_compile_cache/264c90728e/rank_0_0/backbone for vLLM's torch.compile
+(EngineCore pid=1919012) INFO 12-15 21:21:26 [backends.py:1111] Dynamo bytecode transform time: 5.24 s
+(EngineCore pid=1919012) INFO 12-15 21:21:38 [backends.py:372] Cache the graph of compile range (1, 16384) for later use
+(EngineCore pid=1919012) INFO 12-15 21:21:48 [backends.py:390] Compiling a graph for compile range (1, 16384) takes 22.40 s
+(EngineCore pid=1919012) INFO 12-15 21:21:49 [decorators.py:655] saved AOT compiled function to /scratch/zha.j/efficient_reasoning/cache/vllm/torch_compile_cache/torch_aot_compile/1329ce67b199941665648dec820df4104b7fd0e2abe978dfaf005d1138243074/rank_0_0/model
+(EngineCore pid=1919012) INFO 12-15 21:21:49 [monitor.py:48] torch.compile took 28.71 s in total
+(EngineCore pid=1919012) INFO 12-15 21:21:51 [monitor.py:76] Initial profiling/warmup run took 1.31 s
+(EngineCore pid=1919012) INFO 12-15 21:21:57 [kv_cache_utils.py:829] Overriding num_gpu_blocks=0 with num_gpu_blocks_override=512
+(EngineCore pid=1919012) INFO 12-15 21:21:57 [gpu_model_runner.py:5876] Profiling CUDA graph memory: PIECEWISE=51 (largest=512), FULL=51 (largest=512)
+(EngineCore pid=1919012) INFO 12-15 21:21:59 [gpu_model_runner.py:5955] Estimated CUDA graph memory: 0.71 GiB total
+(EngineCore pid=1919012) INFO 12-15 21:21:59 [gpu_worker.py:436] Available KV cache memory: 95.1 GiB
+(EngineCore pid=1919012) INFO 12-15 21:21:59 [gpu_worker.py:470] In v0.19, CUDA graph memory profiling will be enabled by default (VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=1), which more accurately accounts for CUDA graph memory during KV cache allocation. To try it now, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=1 and increase --gpu-memory-utilization from 0.8000 to 0.8051 to maintain the same effective KV cache size.
+(EngineCore pid=1919012) INFO 12-15 21:21:59 [kv_cache_utils.py:1319] GPU KV cache size: 1,780,624 tokens
+(EngineCore pid=1919012) INFO 12-15 21:21:59 [kv_cache_utils.py:1324] Maximum concurrency for 3,584 tokens per request: 496.83x
+(EngineCore pid=1919012) 2026-12-15 21:21:59,539 - INFO - autotuner.py:262 - flashinfer.jit: [Autotuner]: Autotuning process starts ...
+(EngineCore pid=1919012) 2026-12-15 21:21:59,547 - INFO - autotuner.py:268 - flashinfer.jit: [Autotuner]: Autotuning process ends
+(EngineCore pid=1919012) Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):   6%|▌         | 3/51 [00:00<00:03, 14.24it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  14%|█▎        | 7/51 [00:00<00:01, 23.88it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  22%|██▏       | 11/51 [00:00<00:01, 28.91it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  29%|██▉       | 15/51 [00:00<00:01, 31.62it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  39%|███▉      | 20/51 [00:00<00:00, 35.32it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  49%|████▉     | 25/51 [00:00<00:00, 36.79it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  57%|█████▋    | 29/51 [00:00<00:00, 37.21it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  65%|██████▍   | 33/51 [00:00<00:00, 37.62it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  73%|███████▎  | 37/51 [00:01<00:00, 38.21it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  80%|████████  | 41/51 [00:01<00:00, 37.22it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  88%|████████▊ | 45/51 [00:01<00:00, 37.44it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  96%|█████████▌| 49/51 [00:01<00:00, 37.31it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE): 100%|██████████| 51/51 [00:01<00:00, 32.89it/s]
+(EngineCore pid=1919012) Capturing CUDA graphs (decode, FULL):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (decode, FULL):  10%|▉         | 5/51 [00:00<00:00, 46.69it/s]Capturing CUDA graphs (decode, FULL):  22%|██▏       | 11/51 [00:00<00:00, 42.06it/s]Capturing CUDA graphs (decode, FULL):  31%|███▏      | 16/51 [00:00<00:00, 37.96it/s]Capturing CUDA graphs (decode, FULL):  41%|████      | 21/51 [00:00<00:00, 41.21it/s]Capturing CUDA graphs (decode, FULL):  51%|█████     | 26/51 [00:00<00:00, 42.02it/s]Capturing CUDA graphs (decode, FULL):  63%|██████▎   | 32/51 [00:00<00:00, 44.82it/s]Capturing CUDA graphs (decode, FULL):  75%|███████▍  | 38/51 [00:00<00:00, 47.02it/s]Capturing CUDA graphs (decode, FULL):  84%|████████▍ | 43/51 [00:00<00:00, 46.49it/s]Capturing CUDA graphs (decode, FULL):  94%|█████████▍| 48/51 [00:01<00:00, 44.61it/s]Capturing CUDA graphs (decode, FULL): 100%|██████████| 51/51 [00:01<00:00, 44.14it/s]
+(EngineCore pid=1919012) INFO 12-15 21:22:03 [gpu_model_runner.py:6046] Graph capturing finished in 3 secs, took 0.88 GiB
+(EngineCore pid=1919012) INFO 12-15 21:22:03 [gpu_worker.py:597] CUDA graph pool memory: 0.88 GiB (actual), 0.71 GiB (estimated), difference: 0.17 GiB (19.6%).
+(EngineCore pid=1919012) INFO 12-15 21:22:03 [core.py:283] init engine (profile, create kv cache, warmup model) took 42.25 seconds
+LLM ready in 91s (load + compile + CUDA graphs)
+greedy: SamplingParams(n=1, presence_penalty=0.0, frequency_penalty=0.0, repetition_penalty=1.0, temperature=0.0, top_p=1.0, top_k=0, min_p=0.0, seed=None, stop=[], stop_token_ids=[], bad_words=[], thinking_token_budget=None, include_stop_str_in_output=False, ignore_eos=False, max_tokens=1536, min_tokens=0, logprobs=None, prompt_logprobs=None, skip_special_tokens=True, spaces_between_special_tokens=True, structured_outputs=None, extra_args=None)
+greedy: 8 completions, 1957 output tokens in 3.4s (578 tok/s); parsed 8, correct 8, truncated 0; correct per question [1, 1, 1, 1, 1, 1, 1, 1]
+sampled: SamplingParams(n=10, presence_penalty=0.0, frequency_penalty=0.0, repetition_penalty=1.0, temperature=0.7, top_p=1.0, top_k=0, min_p=0.0, seed=0, stop=[], stop_token_ids=[], bad_words=[], thinking_token_budget=None, include_stop_str_in_output=False, ignore_eos=False, max_tokens=1536, min_tokens=0, logprobs=None, prompt_logprobs=None, skip_special_tokens=True, spaces_between_special_tokens=True, structured_outputs=None, extra_args=None)
+sampled: 80 completions, 20832 output tokens in 3.1s (6818 tok/s); parsed 77, correct 75, truncated 0; correct per question [9, 10, 9, 10, 7, 10, 10, 10]
+prompt_logprobs: 4 sequences, 1556 tokens in 0.72s; all finite: True
+max |diff| batch vs repeat with warm prefix cache: 0; batch vs one at a time: 0.979
+(EngineCore pid=1919012) INFO 12-15 21:22:10 [core.py:1210] Shutdown initiated (timeout=0)
+(EngineCore pid=1919012) INFO 12-15 21:22:10 [core.py:1233] Shutdown complete
+VLLM SMOKE OK
+STEP vllm PASS (150s)
+
+== STEP parity start 2026-12-15T21:22:12-05:00
+transformers 5.5.4 torch 2.10.0+cu129; 4 sequences from vLLM 0.19.1
+Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]Loading weights:   0%|          | 1/339 [00:00<04:43,  1.19it/s]Loading weights:   8%|▊         | 28/339 [00:00<00:07, 40.08it/s]Loading weights:  13%|█▎        | 44/339 [00:01<00:05, 52.93it/s]Loading weights:  17%|█▋        | 57/339 [00:01<00:04, 64.08it/s]Loading weights:  20%|██        | 69/339 [00:01<00:03, 71.30it/s]Loading weights:  24%|██▎       | 80/339 [00:01<00:03, 74.93it/s]Loading weights:  27%|██▋       | 91/339 [00:01<00:03, 78.44it/s]Loading weights:  30%|███       | 102/339 [00:01<00:02, 80.97it/s]Loading weights:  33%|███▎      | 113/339 [00:01<00:02, 83.18it/s]Loading weights:  37%|███▋      | 126/339 [00:01<00:02, 90.00it/s]Loading weights:  40%|████      | 136/339 [00:02<00:02, 91.64it/s]Loading weights:  44%|████▎     | 148/339 [00:02<00:02, 91.82it/s]Loading weights:  47%|████▋     | 160/339 [00:02<00:02, 88.28it/s]Loading weights:  51%|█████     | 173/339 [00:02<00:01, 93.88it/s]Loading weights:  55%|█████▍    | 185/339 [00:02<00:01, 94.86it/s]Loading weights:  58%|█████▊    | 197/339 [00:02<00:01, 95.74it/s]Loading weights:  62%|██████▏   | 209/339 [00:02<00:01, 95.13it/s]Loading weights:  65%|██████▌   | 222/339 [00:03<00:01, 96.42it/s]Loading weights:  69%|██████▊   | 233/339 [00:03<00:01, 95.46it/s]Loading weights:  72%|███████▏  | 244/339 [00:03<00:01, 93.73it/s]Loading weights:  76%|███████▌  | 256/339 [00:03<00:00, 88.58it/s]Loading weights:  79%|███████▉  | 268/339 [00:03<00:00, 79.60it/s]Loading weights:  83%|████████▎ | 280/339 [00:03<00:00, 81.24it/s]Loading weights:  86%|████████▌ | 292/339 [00:03<00:00, 80.83it/s]Loading weights:  90%|████████▉ | 305/339 [00:03<00:00, 89.48it/s]Loading weights:  94%|█████████▍| 318/339 [00:04<00:00, 93.53it/s]Loading weights:  97%|█████████▋| 329/339 [00:04<00:00, 88.82it/s]Loading weights: 100%|██████████| 339/339 [00:04<00:00, 79.65it/s]
+Qwen loaded in fp32 in 7s
+
+per sequence, response tokens only (after the prompt): max |diff|, mean |diff|, |diff of summed log-prob|
+vLLM bf16 vs HF fp32  0.108/0.0056/0.007  0.079/0.0032/0.440  0.088/0.0032/0.016  0.080/0.0034/0.137
+HF bf16 vs HF fp32    0.102/0.0060/0.060  0.116/0.0046/0.065  0.119/0.0046/0.154  0.090/0.0039/0.240
+vLLM bf16 vs HF bf16  0.154/0.0060/0.067  0.115/0.0047/0.375  0.148/0.0047/0.138  0.116/0.0040/0.103
+
+response lengths: [335, 292, 272, 207]
+PARITY PREVIEW DONE
+STEP parity PASS (27s)
+NVIDIA H200, 570.86.15
+
+done 2026-12-15T21:22:39-05:00; failed steps: train-cli train-gpu

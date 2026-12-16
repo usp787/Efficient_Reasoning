@@ -1,0 +1,5 @@
+# Scripts that are copied to and run on Explorer (Linux) must keep LF line endings in the working tree,
+# even with core.autocrlf=true on Windows: sbatch rejects DOS line endings and bash chokes on \r.
+*.sh    text eol=lf
+*.slurm text eol=lf
+*.py    text eol=lf
