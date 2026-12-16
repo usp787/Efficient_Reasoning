@@ -1,7 +1,7 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status on 16 December 2026 (ET)** — Setup, data checks, GPU smoke tests and a pruning-parity check are done. [Pruning benchmark 12653874](#pruning-speed-benchmark) has been submitted. Student accuracy and benchmark speedups remain unreported.
+**Status on 16 December 2026 (ET)** — Setup, data checks, GPU smoke tests, a pruning-parity check and a [pruning speed benchmark](#pruning-speed-benchmark) are done. [Teacher sampling and an end-to-end pruning calibration](#teacher-sampling-and-pruning-calibration) were submitted at 13:09 ET. Student accuracy remains unreported.
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
@@ -18,12 +18,27 @@ Once the published panel is reproduced, the plan extends the same pruning paths 
 | Python environments | Built on a CPU node; both work on an H200 |
 | GPU smoke tests, one H200 | Passed: inference and scoring ([job 12643960](prep/results/er_smoke_gpu_12643960.out)), training after the mslk fix ([12644796](prep/results/er_smoke_gpu_12644796.out), [12644961](prep/results/er_smoke_gpu_12644961.out)) |
 | Pruning parity, vLLM against FP32 Transformers, one H200 | Passed on all 67 clear-cut steps ([job 12648679](prep/results/er_prune_parity_12648679.out), [comparison](prep/results/parity_hf_12648679.json)). Slurm marks the job failed because vLLM scores are not reproducible run to run (below) |
-| Pruning speed | [Job 12653874](#pruning-speed-benchmark) submitted on one H200, with a one-hour limit |
-| Main teacher sampling, pruning, student training, evaluation | Not started |
+| Pruning speed, single steps | Done ([job 12653874](#pruning-speed-benchmark)): a shared-prefix PyTorch BF16 scorer is 2.44 times faster than vLLM, with no clear-cut FP32 disagreement and identical scores on repeat |
+| Pruning speed, complete paths | [Job 12662211](#teacher-sampling-and-pruning-calibration) submitted |
+| Main teacher sampling | [Job 12662212](#teacher-sampling-and-pruning-calibration) submitted |
+| Pruning at scale, student training, evaluation | Not started |
 
 ### Pruning speed benchmark
 
-Slurm accepted job `12653874` on `gpu-short` at **2026-12-16 01:28:26 ET** for one H200 with `Requeue=0`. At **01:29:29 ET** the job was still **PENDING** with `Reason=Nodes_required_for_job_are_DOWN,_DRAINED_or_reserved_for_jobs_in_higher_priority_partitions`. No GPU had been allocated or benchmark measurements saved. The job was left queued under the temporary [Explorer rules](AGENTS.md).
+Job `12653874` ran on node d4052 (`gpu-short`, one H200) from 01:31 to 01:41 ET on 16 December and completed. Results are in `~/efficient_reasoning/manifests/bench_12653874/` on Explorer. Speed is summed wall time over the same ten steps, mean of two passes; throughput counts candidates times candidate length.
+
+| Variant | Speedup vs `base` | Logical tokens per second |
+|---|---:|---:|
+| `base` (vLLM) | 1.00 | 31,600 |
+| `no_decode`, `observed`, `flat` (cumulative) | 1.09, 1.14, 1.25 | 39,500 for `flat` |
+| `packed`, `flat32`, `flat64` | No gain over `flat` (1.01, 1.00, 1.00 vs parent) | |
+| `dense` (PyTorch BF16) | 1.17 | 36,900 |
+| `shared` (PyTorch BF16, prefix reuse) | **2.44** (2.09 vs `dense`) | **77,000** |
+
+- **No variant disagreed with FP32 on a clear-cut step.** All five steps with an FP32 margin above 0.5 nats agree everywhere. On the five close steps, every vLLM variant picked FP32's second or third choice, `dense` did so on three and `shared` on one. The close steps were chosen partly because vLLM had disagreed with FP32 on them in job 12648679, so this does not show that `shared` is more accurate. On the two freshly scored long steps, candidate totals differ from FP32 by 0.21–0.24 nats on average for vLLM and 0.20–0.21 for `shared`, with maxima of 0.79 and 1.00.
+- **The PyTorch scorers are reproducible.** `dense` and `shared` returned bit-identical scores on both passes. vLLM totals moved by up to 0.86 nats between passes in this job, without changing a winner.
+- **`shared` used little memory**: 17.3 GiB peak at most, out of 140.
+- **vLLM itself ran three times faster here than in the parity job's loop**: 31,600 logical tokens per second, against 9,300–9,900 in job 12648679 on node d4053 with the same settings and the same unit. The cause is open. It may be overhead in the full loop that single steps do not show, or a slower node. [Job 12662211](#teacher-sampling-and-pruning-calibration) tests both.
 
 [bench_prune.py](prep/bench_prune.py) replays ten fixed JOINT deletion steps twice per variant. Eight come from job 12648679, split evenly between clear and close FP32 decisions. Two more use the first step of 250- and 392-token train demonstrations, with fresh FP32 scoring in this job. The local CPU replay verified 508,113 candidate token positions per pass. Each variant considers every remaining token and includes the answer and turn ending in its score. A different winner cannot change the next benchmark input.
 
@@ -43,6 +58,22 @@ The [job script](prep/bench_prune.slurm) separates model loads from timing. Time
 The summary separates FP32 disagreements above 0.5 nats from close decisions and repeat flips. Clear disagreements fail the final check after saving the results. Near-ties remain diagnostic. There is no approximate pruning, deterministic-kernel switch or automatic reranking. The offline [bookkeeping tests](prep/test_bench_prune.py) and [tiny random Qwen2 CPU comparisons](prep/test_bench_torch.py) passed before submission.
 
 To check this run later, use `sacct -j 12653874 --format=JobID,State,Elapsed,ExitCode,Reason` on Explorer. The log is in `/scratch/zha.j/efficient_reasoning/logs/er_prune_bench_12653874.out`. The job saves measurements under `/scratch/zha.j/efficient_reasoning/bench/12653874/` and copies completed phases to `~/efficient_reasoning/manifests/bench_12653874/`. Start with `summary.json` once available. The per-phase JSON files contain timings, candidate totals and winners.
+
+### Teacher sampling and pruning calibration
+
+Both jobs were submitted from `~/efficient_reasoning/submit_20261216_b4064cd6/` at **13:09:51 ET on 16 December**, one H200 each on `gpu-short` with `Requeue=0`. At 13:10:11 both were **PENDING** with `Reason=Priority`. They were left queued under the [Explorer rules](AGENTS.md). Before submission, the offline tests passed on CPU node c0586 (job 12662183): [bookkeeping](prep/test_bench_prune.py), [scorer](prep/test_bench_torch.py), [greedy loop and resume](prep/test_prune_greedy.py) and [teacher selection](prep/test_teacher_sample.py). So did the calibration's freeze step, and a run of the authors' grader through the new sampling code.
+
+**Job 12662211, end-to-end pruning calibration** ([prune_calib.slurm](prep/prune_calib.slurm), [prune_calib.py](prep/prune_calib.py), two-hour limit). It prunes 12 of the authors' published train traces, picked at evenly spaced length quantiles (130–392 tokens, mean 243.5), from 100% to 10% retention with the `shared` scorer. Time to 70% is read off the same path. [prune_greedy.py](prep/prune_greedy.py) is the resumable loop: it saves the deletion path at least every 30 s, and the scorer depends only on the current state. The job also:
+
+- reruns the parity job's vLLM loop on two of its cases, timing `llm.generate` separately from Python post-processing, to locate the threefold gap above;
+- rescores the saved path from its midpoint and requires bit-identical results, which is what exact resumption needs;
+- profiles a few states per forward pass: prefix, model body and output head (through an optional, off-by-default timing hook in [bench_torch.py](prep/bench_torch.py)). This measures the [optimization ideas](#next-optimization-ideas-for-pytorch-pruning) before any is adopted;
+- rescores one visited state per trace in FP32, from early to late steps. Late steps were never checked before;
+- logs GPU clocks, power, temperature and throttle reasons every 2 s.
+
+The job exits nonzero after saving if FP32 disagrees on a clear-cut step or the midpoint rescore is not identical. Results: `/scratch/zha.j/efficient_reasoning/calib/12662211/`, copied to `~/efficient_reasoning/manifests/calib_12662211/`. Start with `summary.json`.
+
+**Job 12662212, teacher sampling** ([teacher_sample.slurm](prep/teacher_sample.slurm), [teacher_sample.py](prep/teacher_sample.py), 90-minute limit). It follows plan step 2: 10 samples per train question (6,973 questions) at temperature 0.7 and top-p 1.0, at most 1,536 new tokens, the Appendix B.2 prompt and the authors' engine settings and grader. It writes 7 chunks of 1,000 questions, each with every raw sample, its finish reason and the parse and correctness flags. Then it selects one correct sample per question uniformly at random, seeded by question hash. It applies the authors' filters once, counting each: reasoning of at least 100 characters, then 99th-percentile caps on reasoning, answer and question tokens. Finally it draws a 256-example pilot subset stratified by reasoning length (8 bins of 32). Chunks persist in `/scratch/zha.j/efficient_reasoning/teacher/qwen2.5-7b-instruct_train_n10_t0.7/`, so a later job submitted by hand would resume at the first missing chunk. The accepted pool, the selection summary and the compressed raw samples are copied to `~/efficient_reasoning/manifests/teacher_12662212/`.
 
 ### Pinned inputs
 
@@ -82,7 +113,7 @@ The full file-level manifest is [prep/manifests/assets.json](prep/manifests/asse
 - Before any training run, assert the boundary checks in [prep/chat_format.py](prep/chat_format.py) on the materialized SFT data. Mistral has no pad token.
 - Launch Axolotl with the training environment first on `PATH` and `--launcher python` (see [prep/setup_envs.slurm](prep/setup_envs.slurm)). Otherwise the container's own Accelerate is used.
 - Axolotl 0.21.1's `bf16: true` loads the weights in bf16, with no fp32 master copy. The training config must use a route that keeps fp32 master weights; which one is still to be settled.
-- **Pruning is much slower than the plan assumed.** vLLM scored about 9,500 tokens per second. The smallest case, whose steps mostly fit in one 16,384-token batch, reached 15,800. The 100 published traces average 245 reasoning tokens. At 9,500 tokens per second, traces like those take about 635 s each to prune to 70% and 1,040 s to prune to 10%. Pruning the 256-example pilot to 70% would take about 45 H200-hours, against the plan's estimate of 5.12. The full 6,650 examples would take about 1,170 H200-hours. That is roughly 9 times the per-example time the paper reports, if the published traces are representative. Throughput needs work before scaling: larger batches, several examples per scoring call, and cheaper log-probability output.
+- **Pruning is much slower than the plan assumed.** Update, 16 December: benchmark 12653874 measured 31,600 tokens per second for vLLM and 77,000 for the shared-prefix scorer on single steps. If complete paths run at that speed, the pilot to 70% takes about 5.6 H200-hours and the full 6,650 examples about 144, close to the paper's time per example. Job 12662211 measures complete paths. The original estimate follows. vLLM scored about 9,500 tokens per second. The smallest case, whose steps mostly fit in one 16,384-token batch, reached 15,800. The 100 published traces average 245 reasoning tokens. At 9,500 tokens per second, traces like those take about 635 s each to prune to 70% and 1,040 s to prune to 10%. Pruning the 256-example pilot to 70% would take about 45 H200-hours, against the plan's estimate of 5.12. The full 6,650 examples would take about 1,170 H200-hours. That is roughly 9 times the per-example time the paper reports, if the published traces are representative. Throughput needs work before scaling: larger batches, several examples per scoring call, and cheaper log-probability output.
 - Also set `MSLK_PYTHON_ONLY=1` for the training environment. The only CUDA 12 build of mslk, which xformers pulls in, was compiled for an older torch. Its native library does not load with torch 2.14.1, which breaks torchao, peft and every model load in transformers. The switch skips that library; the kernels it holds (float8, nvfp4, Blackwell attention) are not used by BF16 training.
 - Compute runs on Northeastern's Explorer cluster, which is under an MGHPCC cooling-related capacity reduction. The temporary rules in [AGENTS.md](AGENTS.md) apply until Research Computing announces that the issue is resolved.
 
@@ -114,3 +145,7 @@ Before scaling toward the full 6,650-example sweep, the following lossless optim
 - **Increase GPU utilization on short suffixes and late steps.** With a fixed `tile=32`, later deletion positions (and late pruning steps near 10% retention) leave only ~10–50 suffix tokens per candidate (~300–1,600 tokens per forward pass), which underutilizes an H200. Test adaptive tile sizes, batching short suffix tiles across multiple examples in parallel, and `torch.compile` on the model forward. Also verify which SDPA kernel is dispatched when `past_key_values` is passed for rectangular causal attention (ensure it does not fall back from FlashAttention to a slower path).
 - **Run a short end-to-end calibration first.** Because `12653874` timed individual fixed steps (with the 250- and 392-token examples at step 0), measure `shared` over complete 100% → 70% → 10% pruning trajectories on 4–8 representative-length traces before locking the final dataset size (full 6,650 examples vs. a fixed scaled subset).
 
+**Review, 16 December.** The first two ideas are deferred until the profile in job 12662211 shows where the time goes. The third is adopted as that job.
+
+- *Output head.* The vocabulary projection is about 1.1 of the 15 GFLOP per token, roughly 7%, and runs only on scored positions. Writing and reading the FP32 log-softmax costs about 1.2 MB per scored token, a few tens of GB/s at current rates against 4.8 TB/s of HBM bandwidth, so the head is unlikely to be bandwidth-bound. `F.cross_entropy` on BF16 logits would compute the log-softmax in BF16, which is too coarse for near-ties of a few hundredths of a nat. Upcasting first materializes FP32 logits again. A fused kernel such as Liger adds a dependency to the frozen environment for at most that 7%.
+- *Short tiles.* The late tiles are small: about 300–1,600 tokens per forward. Larger tiles in that region are not free, though: each row recomputes from its tile start, so a tile of T rows adds about T/2 recomputed tokens per row. Batching tiles from several examples needs ragged caches. `torch.compile` with `DynamicCache` and changing shapes risks recompilation, and it would change numerics. SDPA cannot use its Flash backend when an explicit mask is passed, as it is here with a prefix cache. Attention is only a few percent of the work at these lengths, though, so the fallback costs little unless it reaches the math kernel.
