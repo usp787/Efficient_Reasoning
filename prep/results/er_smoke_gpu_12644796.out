@@ -1,0 +1,14 @@
+job=12644796 node=d4053 partition=gpu-short gpus=0 start=2026-12-15T21:35:58-05:00
+NVIDIA H200, 570.86.15, 143771 MiB
+| NVIDIA-SMI 570.86.15              Driver Version: 570.86.15      CUDA Version: 12.8     |
+LOCKTEST scratch flock OK
+
+== STEP train-cli start 2026-12-15T21:35:58-05:00
+- `Accelerate` version: 1.15.0
+/scratch/zha.j/efficient_reasoning/envs/axolotl-0.21.1/bin/accelerate
+STEP train-cli PASS (109s)
+STEP train-gpu not selected
+STEP vllm not selected
+NVIDIA H200, 570.86.15
+
+done 2026-12-15T21:37:47-05:00; failed steps: none

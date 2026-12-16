@@ -1,7 +1,7 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status, 15 December 2026: setup, data checks and a first GPU smoke test are done. No student model has been trained yet, so there are no accuracy results.**
+**Status, 15 December 2026: setup, data checks and GPU smoke tests are done. No student model has been trained yet, so there are no accuracy results.**
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
@@ -15,8 +15,8 @@ Once the published panel is reproduced, the plan extends the same pruning paths 
 | Data, models and authors' code | Downloaded and pinned; every file checked against Hugging Face's hashes |
 | Split and replay checks | Passed ([prep/results/check_data.txt](prep/results/check_data.txt)) |
 | Chat-format checks | Passed after a Mistral fix ([prep/results/check_tokenizers.txt](prep/results/check_tokenizers.txt)) |
-| Python environments | Built on a CPU node. On an H200 the inference stack works; the training stack needs one more GPU run (next row) |
-| GPU smoke test, one H200 ([log](prep/results/er_smoke_gpu_12643960.out)) | Inference side passed. Training side failed on a library mismatch, now fixed in the scripts, not yet rerun |
+| Python environments | Built on a CPU node; both work on an H200 |
+| GPU smoke tests, one H200 | Passed: inference and scoring ([job 12643960](prep/results/er_smoke_gpu_12643960.out)), training after the mslk fix ([12644796](prep/results/er_smoke_gpu_12644796.out), [12644961](prep/results/er_smoke_gpu_12644961.out)) |
 | Teacher sampling, pruning, student training, evaluation | Not started |
 
 ### Pinned inputs
@@ -39,6 +39,7 @@ The full file-level manifest is [prep/manifests/assets.json](prep/manifests/asse
 - **Mistral's chat template drops the system instruction.** The pinned template inserts the instruction only when the user turn comes last, so it disappears once the assistant response is appended. All 100 test examples were affected, and answer-only targets would have received zero supervised tokens. Folding the instruction into the user turn for Mistral reproduces the inference prompt exactly. With that fix, prompt and target boundaries pass on all 100 examples under transformers 5.5.4 and 5.20.1 ([prep/chat_format.py](prep/chat_format.py)).
 - **The inference stack runs on an H200.** GPU job 12643960 ran on driver 570.86.15 (CUDA 12.8), and file locks worked on the node. vLLM 0.19.1 served Qwen2.5-7B-Instruct with the paper's prompt and the authors' grader. It answered 8 of 8 train questions correctly with greedy decoding. Sampling 10 answers per question at temperature 0.7 gave 75 of 80 correct and 77 parsed, with no truncation, at about 6,800 output tokens per second.
 - **vLLM scores agree with Transformers to bf16 precision.** On 4 teacher responses, vLLM's prompt log-probabilities differed from Transformers in fp32 by at most 0.11 per response token, with a mean of 0.006. Transformers in bf16 differed from fp32 by about the same amount. Scoring a sequence alone instead of in a batch changed one per-token log-probability by up to 0.98; whether that happened in the prompt or the response is not yet known. Greedy pruning picks winners by small score differences, so the plan's parity test must measure this.
+- **The training stack runs on an H200, with room to spare.** With `MSLK_PYTHON_ONLY=1`, every import works and Mistral loads in 37 s. One train example passes the boundary checks, and its assistant-only loss falls after one AdamW step. In a memory probe without Axolotl, full-parameter BF16 training with AdamW states in bf16 peaked at 54 GiB for one 2,048-token sequence. With gradient checkpointing, 16 sequences of 2,048 tokens peaked at 62 GiB and took 4.4 s per step, about 7,400 tokens per second; the H200 has 140 GiB. Weights in bf16 cannot record updates much smaller than about 1/256 of their own size. At the plan's learning rate of `5e-6`, most weights may therefore change less than intended. The training configuration should decide between pure bf16, fp32 master weights or a compensated optimizer before the first real run.
 - **Mistral needs more tokens.** It spends about 12% more tokens than Qwen on the same reasoning (range 4–25%). Retention targets are therefore measured in Mistral tokens, as step 4 of the plan requires.
 
 ### Caveats to carry forward

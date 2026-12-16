@@ -17,7 +17,7 @@
 # Steps run independently with their own time limits and print "STEP <name> PASS/FAIL", so one failure does not hide
 # the others; STEPS selects a subset. Uses train questions only; the test split stays sealed.
 # Job 12643960 (2026-12-15, d4053, 7m44s): vllm and parity passed; train-cli failed on a bad flag in this script and
-# train-gpu on mslk (see TRENV below). Both are fixed here.
+# train-gpu on mslk (see TRENV below). After the fixes, train-cli passed in job 12644796 and train-gpu in 12644961.
 # Per AGENTS.md: no automatic retries or requeue. A capacity failure is reported, not worked around.
 set -uo pipefail
 ROOT=/scratch/zha.j/efficient_reasoning
@@ -61,10 +61,13 @@ AX="apptainer exec --nv --cleanenv -B /scratch $SIF"
 TRENV="env APPTAINERENV_MSLK_PYTHON_ONLY=1 APPTAINERENV_PREPEND_PATH=$TR/bin"
 
 FAILED=()
-STEPS=${STEPS:-train-cli,train-gpu,vllm,parity}  # e.g. sbatch --export=ALL,STEPS=train-cli,train-gpu smoke_gpu.slurm
+# Select steps with `STEPS=train-cli:train-gpu sbatch smoke_gpu.slurm` (sbatch exports the environment by default).
+# Not `--export=ALL,STEPS=a,b`: sbatch splits that list at commas, so job 12644796 ran train-cli only.
+STEPS=${STEPS:-train-cli:train-gpu:vllm:parity}
+STEPS=":${STEPS//[, ]/:}:"
 step() {  # step <name> <minutes> <command...>
   local name=$1 min=$2; shift 2
-  case ",$STEPS," in *",$name,"*) ;; *) echo "STEP $name not selected"; return;; esac
+  case "$STEPS" in *":$name:"*) ;; *) echo "STEP $name not selected"; return;; esac
   echo; echo "== STEP $name start $(date -Is)"
   local t=$SECONDS
   if timeout "${min}m" "$@"; then
@@ -81,7 +84,7 @@ step vllm 15 $AX "$EX/bin/python" -I "$OUT/smoke_vllm.py" "$ROOT" "$OUT/vllm_sco
 if [ -s "$OUT/vllm_scores.json" ]; then
   step parity 8 $AX "$EX/bin/python" -I "$OUT/smoke_parity.py" "$ROOT" "$OUT/vllm_scores.json"
 else
-  case ",$STEPS," in *",parity,"*) echo "STEP parity SKIPPED (no vLLM scores)"; FAILED+=(parity);; esac
+  case "$STEPS" in *":parity:"*) echo "STEP parity SKIPPED (no vLLM scores)"; FAILED+=(parity);; esac
 fi
 
 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
