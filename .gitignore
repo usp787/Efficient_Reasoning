@@ -1,3 +1,6 @@
 # Ignore all reference files for easier git management
 Reference/*
 !Reference/.gitkeep
+
+# Python bytecode (prep/chat_format.py is imported by the checks)
+__pycache__/

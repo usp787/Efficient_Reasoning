@@ -1,15 +1,37 @@
-transformers 5.6.2 tokenizers 0.22.2
+transformers 5.5.4 tokenizers 0.22.2
+qwen: vocab=151665 bos=None eos='<|im_end|>' pad='<|endoftext|>' generation-markers=False
+mistral: vocab=32768 bos='<s>' eos='</s>' pad=None generation-markers=False
+mistral inference prompt: '<s>[INST] You are a helpful assistant. Please solve the following problem step by step. At the end, output the final **answer only in the JSON format**:\n\n{"answer": "[numeric answer only]"}\n\n<question>[/INST]'
 
-== qwen: class=Qwen2Tokenizer vocab=151665 bos=None eos='<|im_end|>' pad='<|endoftext|>'
-system+user prompt: '<|im_start|>system\nYou are a helpful assistant. Please solve the following problem step by step. At the end, output the final **answer only in the JSON format**:\n\n{"answer": "[numeric answer only]"}<|im_end|>\n<|im_start|>user\nNatalia sold clips to 48 of her friends in April, and then she sold half as many clips in May. How many clips did Natalia sell altogether in April and May?<|im_end|>\n<|im_start|>assistant\n'
-with assistant turn (tail): 'il and May?<|im_end|>\n<|im_start|>assistant\nStep... \n{"answer": "72"}<|im_end|>\n'
-template has {% generation %} markers (assistant-only masks): False
-
-== mistral: class=LlamaTokenizer vocab=32768 bos='<s>' eos='</s>' pad=None
-system+user prompt: '<s>[INST] You are a helpful assistant. Please solve the following problem step by step. At the end, output the final **answer only in the JSON format**:\n\n{"answer": "[numeric answer only]"}\n\nNatalia sold clips to 48 of her friends in April, and then she sold half as many clips in May. How many clips did Natalia sell altogether in April and May?[/INST]'
-with assistant turn (tail): 'd Natalia sell altogether in April and May?[/INST] Step... \n{"answer": "72"}</s>'
-template has {% generation %} markers (assistant-only masks): False
+== chat boundaries on the 100 demo questions (examples with any problem)
+qwen                               full-trace    0/100  zero-supervised=  0  []
+qwen                               answer-only   0/100  zero-supervised=  0  []
+mistral, system folded into user   full-trace    0/100  zero-supervised=  0  []
+mistral, system folded into user   answer-only   0/100  zero-supervised=  0  []
+mistral, naive system+user         full-trace  100/100  zero-supervised=  0  ['supervised tokens do not decode to the target', 'token IDs of the prompt are not a prefix of the training token IDs', 'training text does not start with the inference prompt']
+mistral, naive system+user         answer-only 100/100  zero-supervised=100  ['token IDs of the prompt are not a prefix of the training token IDs', 'training text does not start with the inference prompt', 'zero supervised tokens after the prompt']
 
 == 100 demo rationales: Qwen tokens median=233.0 range=96-492
 re-encoding joined token_text with Qwen gives the same token count: 100/100; decode round-trip exact: 100/100; traces with U+FFFD: 3
 Mistral/Qwen token ratio: median=1.121 min=1.043 max=1.248
+
+ALL REQUIRED CHECKS PASSED
+
+transformers 5.20.1 tokenizers 0.23.3
+qwen: vocab=151665 bos=None eos='<|im_end|>' pad='<|endoftext|>' generation-markers=False
+mistral: vocab=32768 bos='<s>' eos='</s>' pad=None generation-markers=False
+mistral inference prompt: '<s>[INST] You are a helpful assistant. Please solve the following problem step by step. At the end, output the final **answer only in the JSON format**:\n\n{"answer": "[numeric answer only]"}\n\n<question>[/INST]'
+
+== chat boundaries on the 100 demo questions (examples with any problem)
+qwen                               full-trace    0/100  zero-supervised=  0  []
+qwen                               answer-only   0/100  zero-supervised=  0  []
+mistral, system folded into user   full-trace    0/100  zero-supervised=  0  []
+mistral, system folded into user   answer-only   0/100  zero-supervised=  0  []
+mistral, naive system+user         full-trace  100/100  zero-supervised=  0  ['supervised tokens do not decode to the target', 'token IDs of the prompt are not a prefix of the training token IDs', 'training text does not start with the inference prompt']
+mistral, naive system+user         answer-only 100/100  zero-supervised=100  ['token IDs of the prompt are not a prefix of the training token IDs', 'training text does not start with the inference prompt', 'zero supervised tokens after the prompt']
+
+== 100 demo rationales: Qwen tokens median=233.0 range=96-492
+re-encoding joined token_text with Qwen gives the same token count: 100/100; decode round-trip exact: 100/100; traces with U+FFFD: 3
+Mistral/Qwen token ratio: median=1.121 min=1.043 max=1.248
+
+ALL REQUIRED CHECKS PASSED

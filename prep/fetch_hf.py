@@ -23,6 +23,18 @@ def hashes(path):
             sha256.update(chunk); git.update(chunk)
     return sha256.hexdigest(), git.hexdigest(), size
 
+def verify(path, sibling):
+    """(sha256, problem): problem is None when size and hash match the Hub's record for this file."""
+    sha256, gitsha, size = hashes(path)
+    lfs = sibling.get("lfs")
+    if size != sibling.get("size"):
+        return sha256, f"SIZE MISMATCH {size} != {sibling.get('size')}"
+    if lfs and sha256 != lfs["sha256"]:
+        return sha256, f"SHA256 MISMATCH {sha256} != {lfs['sha256']}"
+    if not lfs and gitsha != sibling["blobId"]:
+        return sha256, f"GIT BLOB MISMATCH {gitsha} != {sibling['blobId']}"
+    return sha256, None
+
 def main():
     kind, repo, rev, dest = sys.argv[1:5]
     excludes = set(sys.argv[sys.argv.index("--exclude") + 1:]) if "--exclude" in sys.argv else set()
@@ -38,33 +50,30 @@ def main():
         out = os.path.join(dest, name)
         os.makedirs(os.path.dirname(out), exist_ok=True)
         lfs = s.get("lfs")
-        want_size = s.get("size")
-        ok = False
+        sha256 = None
         if os.path.exists(out):
-            sha256, gitsha, size = hashes(out)
-            ok = (size == want_size) and ((lfs and sha256 == lfs["sha256"]) or (not lfs and gitsha == s["blobId"]))
-        if not ok:
-            url = f"https://huggingface.co/{prefix}{repo}/resolve/{rev}/{name}"
-            t0 = time.time()
-            part = out + ".part"
-            if os.path.exists(part) and os.path.getsize(part) == want_size:
-                pass  # a complete .part from an interrupted run; verified below
+            sha256, problem = verify(out, s)
+            if problem:
+                os.remove(out)  # never leave unverified bytes at the final path, even if the new download fails
+                print(f"bad  {name}: {problem}; removed, downloading again", flush=True)
+                sha256 = None
             else:
-              subprocess.run(["curl", "-sS", "-L", "--fail", "--retry", "5", "--retry-delay", "10",
-                            "-C", "-", "-o", out + ".part", url], check=True)
-            os.replace(out + ".part", out)
-            sha256, gitsha, size = hashes(out)
-            dt = time.time() - t0
-            print(f"got  {name} {size/1e9:.3f} GB in {dt:.0f}s", flush=True)
-        else:
-            print(f"have {name}", flush=True)
-        if size != want_size:
-            sys.exit(f"SIZE MISMATCH {name}: {size} != {want_size}")
-        if lfs and sha256 != lfs["sha256"]:
-            sys.exit(f"SHA256 MISMATCH {name}: {sha256} != {lfs['sha256']}")
-        if not lfs and gitsha != s["blobId"]:
-            sys.exit(f"GIT BLOB MISMATCH {name}: {gitsha} != {s['blobId']}")
-        records.append({"file": name, "size": size, "sha256": sha256,
+                print(f"have {name}", flush=True)
+        if sha256 is None:
+            # Download into .part and verify it there; only a verified file ever reaches the final path.
+            url = f"https://huggingface.co/{prefix}{repo}/resolve/{rev}/{name}"
+            part = out + ".part"
+            t0 = time.time()
+            if not (os.path.exists(part) and os.path.getsize(part) == s.get("size")):  # else: complete .part, verify it
+                subprocess.run(["curl", "-sS", "-L", "--fail", "--retry", "5", "--retry-delay", "10",
+                                "-C", "-", "-o", part, url], check=True)
+            sha256, problem = verify(part, s)
+            if problem:
+                os.remove(part)  # so the next run starts this file from scratch instead of resuming bad bytes
+                sys.exit(f"{problem} for {name}; removed {part}, nothing written to {out}")
+            os.replace(part, out)
+            print(f"got  {name} {s.get('size')/1e9:.3f} GB in {time.time() - t0:.0f}s", flush=True)
+        records.append({"file": name, "size": s.get("size"), "sha256": sha256,
                         "verified_against": "lfs.sha256" if lfs else "git blob sha1"})
     manifest = {"kind": kind, "repo": repo, "revision": rev, "excluded": sorted(excludes),
                 "fetched_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

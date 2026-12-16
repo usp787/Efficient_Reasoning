@@ -5,12 +5,13 @@
 #SBATCH --mem=32G
 #SBATCH --time=02:00:00
 #SBATCH --output=/scratch/zha.j/efficient_reasoning/logs/%x_%j.out
+#SBATCH --no-requeue
 #
 # CPU-only. Builds the two Python environments the reproduction plan needs, on top of the existing,
 # immutable vLLM 0.19.1 container (Python 3.12.13), and tests file locking from a compute node.
-# Not yet run (prepared 2026-12-15 while Explorer compute was in the MGHPCC cooling emergency).
-# Submit by hand (sbatch ~/efficient_reasoning/slurm/setup_envs.slurm) only once the capacity
-# situation allows it; per AGENTS.md: no automatic retries, report a capacity failure, leave a pending job pending.
+# Ran as job 12640624 on c0596, 2026-12-15 (65 min; most of it pip writing small files to VAST /scratch).
+# Both envs were built; only the old CPU-side import test failed (see step 2). Rerunning rebuilds both envs.
+# Per AGENTS.md: no automatic retries, report a capacity failure, leave a pending job pending.
 #
 #   envs/vllm-extras        venv with --system-site-packages: container vLLM/torch/transformers + data/grading extras
 #   envs/axolotl-0.21.1     isolated venv: Axolotl 0.21.1 + torch 2.14.1+cu126. The H200 nodes ran NVIDIA driver
@@ -22,10 +23,16 @@ SIF=/scratch/zha.j/cs6120/containers/vllm.sif
 echo "job=${SLURM_JOB_ID:-local} node=$(hostname -s) start=$(date -Is)"
 
 # 0. POSIX locks hung on /scratch and /home from login node explorer-02 on 2026-12-15 (they worked on xfer-00).
-#    Anything using filelock (HF hub, datasets cache, vLLM/torch.compile/triton caches) would hang the same way.
+#    Anything using filelock (HF hub, datasets cache, vLLM/torch.compile/triton caches) would hang the same way,
+#    so stop here rather than build environments whose tools cannot run on this node.
 LT=$ROOT/logs/locktest_${SLURM_JOB_ID:-local}
-if timeout 15 flock -n "$LT" -c true; then echo "LOCKTEST scratch flock OK"; else echo "LOCKTEST scratch flock FAILED/HUNG rc=$?"; fi
-rm -f "$LT"
+if timeout 15 flock -n "$LT" -c true; then
+  echo "LOCKTEST scratch flock OK"; rm -f "$LT"
+else
+  rc=$?; rm -f "$LT"
+  echo "LOCKTEST scratch flock FAILED/HUNG rc=$rc on $(hostname -s); point caches at node-local /tmp before using this node"
+  exit 1
+fi
 
 export APPTAINERENV_PYTHONNOUSERSITE=1 APPTAINERENV_PYTHONPATH= APPTAINERENV_PIP_NO_CACHE_DIR=1
 [ -z "${https_proxy:-}" ] || export APPTAINERENV_https_proxy=$https_proxy APPTAINERENV_http_proxy=${http_proxy:-$https_proxy}
@@ -43,7 +50,11 @@ $AX "$EX/bin/python" -I -c "import vllm, torch, transformers, datasets, pyarrow,
 print('EXTRAS OK vllm', vllm.__version__, 'torch', torch.__version__, 'cuda', torch.version.cuda, 'transformers', transformers.__version__, 'datasets', datasets.__version__)"
 
 # 2. Training env: isolated venv on the container's Python. Run training as
-#    apptainer exec --nv --cleanenv -B /scratch $SIF $ROOT/envs/axolotl-0.21.1/bin/axolotl train <cfg>
+#    APPTAINERENV_PREPEND_PATH=$ROOT/envs/axolotl-0.21.1/bin APPTAINERENV_PYTHONNOUSERSITE=1 \
+#      apptainer exec --nv --cleanenv -B /scratch $SIF axolotl train <cfg> --launcher python
+#    Axolotl's default launcher runs `accelerate launch` from PATH. Without the prepend that is the container's
+#    /usr/local/bin/accelerate (Accelerate 1.13.0 on the container's Python, which has no Axolotl), not the env's 1.15.0.
+#    `--launcher python` also avoids the accelerate subprocess for single-GPU training.
 TR=$ROOT/envs/axolotl-0.21.1
 CU=https://download.pytorch.org/whl/cu126
 rm -rf "$TR"
@@ -53,9 +64,14 @@ $AX "$TR/bin/python" -m pip install -q "torch==2.14.1" --index-url "$CU"
 echo "torch==2.14.1" > "$ROOT/envs/axolotl-constraints.txt"
 $AX "$TR/bin/python" -m pip install -q "axolotl==0.21.1" --extra-index-url "$CU" -c "$ROOT/envs/axolotl-constraints.txt"
 $AX "$TR/bin/python" -m pip freeze > "$ROOT/envs/axolotl-0.21.1-freeze.txt"
-$AX "$TR/bin/python" -I -c "import torch, transformers, peft, trl, accelerate, axolotl; \
-assert '+cu126' in torch.__version__, torch.__version__; \
-print('AXOLOTL OK axolotl', axolotl.__version__, 'torch', torch.__version__, 'cuda', torch.version.cuda, 'transformers', transformers.__version__, 'peft', peft.__version__, 'trl', trl.__version__)"
+$AX "$TR/bin/python" -m pip check
+# Metadata check only. `import transformers/peft/axolotl` cannot succeed on a CPU node: torchao loads mslk.so, which
+# links libcuda.so.1 and libnvidia-ml.so.1 (driver libraries that `apptainer exec --nv` provides on a GPU node).
+# Job 12640624 (2026-12-15) failed exactly there after a complete install; test imports in the first GPU job.
+$AX "$TR/bin/python" -I -c "import importlib.metadata as m; v = {p: m.version(p) for p in ['axolotl','torch','transformers','peft','trl','accelerate','torchao','xformers']}; \
+assert '+cu126' in v['torch'], v['torch']; print('AXOLOTL INSTALLED', v)"
+# With the PATH prepend, every launcher Axolotl may call must come from the training env.
+APPTAINERENV_PREPEND_PATH="$TR/bin" $AX bash -c 'for c in axolotl accelerate torchrun python; do p=$(command -v $c); echo "PATH $c -> $p"; case "$p" in '"$TR"'/bin/*) ;; *) exit 1;; esac; done'
 
 du -sh "$EX" "$TR"
 echo "done $(date -Is)"
