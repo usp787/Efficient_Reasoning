@@ -1,0 +1,239 @@
+job=12648679 node=d4053 partition=gpu-short gpus=0 start=2026-12-15T23:35:19-05:00
+NVIDIA H200, 570.86.15, 143771 MiB
+| NVIDIA-SMI 570.86.15              Driver Version: 570.86.15      CUDA Version: 12.8     |
+LOCKTEST scratch flock OK
+
+== STEP parity-vllm start 2026-12-15T23:35:19-05:00
+vllm 0.19.1 torch 2.10.0+cu129 transformers 5.5.4
+INFO 12-15 23:35:48 [utils.py:233] non-default args: {'dtype': 'bfloat16', 'max_model_len': 258, 'gpu_memory_utilization': 0.85, 'disable_log_stats': True, 'model': '/scratch/zha.j/efficient_reasoning/models/Qwen2.5-7B-Instruct'}
+INFO 12-15 23:35:48 [model.py:549] Resolved architecture: Qwen2ForCausalLM
+INFO 12-15 23:35:48 [model.py:1678] Using max model len 258
+INFO 12-15 23:35:48 [scheduler.py:238] Chunked prefill is enabled with max_num_batched_tokens=16384.
+INFO 12-15 23:35:48 [vllm.py:790] Asynchronous scheduling is enabled.
+INFO 12-15 23:35:51 [core.py:105] Initializing a V1 LLM engine (v0.19.1) with config: model='/scratch/zha.j/efficient_reasoning/models/Qwen2.5-7B-Instruct', speculative_config=None, tokenizer='/scratch/zha.j/efficient_reasoning/models/Qwen2.5-7B-Instruct', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=258, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=None, enforce_eager=False, enable_return_routed_experts=False, kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, kv_cache_metrics=False, kv_cache_metrics_sample=0.01, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False), seed=0, served_model_name=/scratch/zha.j/efficient_reasoning/models/Qwen2.5-7B-Instruct, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['none'], 'splitting_ops': ['vllm::unified_attention', 'vllm::unified_attention_with_output', 'vllm::unified_mla_attention', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::mamba_mixer', 'vllm::short_conv', 'vllm::linear_attention', 'vllm::plamo2_mamba_mixer', 'vllm::gdn_attention_core', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::kda_attention', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_images_per_batch': 0, 'compile_sizes': [], 'compile_ranges_endpoints': [16384], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'size_asserts': False, 'alignment_asserts': False, 'scalar_asserts': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'enable_sp': False, 'fuse_gemm_comms': False, 'fuse_allreduce_rms': False}, 'max_cudagraph_capture_size': 512, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': True, 'static_all_moe_layers': []}
+INFO 12-15 23:35:53 [parallel_state.py:1400] world_size=1 rank=0 local_rank=0 distributed_init_method=tcp://10.99.104.53:54929 backend=nccl
+INFO 12-15 23:35:53 [parallel_state.py:1716] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, EP rank N/A, EPLB rank N/A
+INFO 12-15 23:35:54 [gpu_model_runner.py:4735] Starting to load model /scratch/zha.j/efficient_reasoning/models/Qwen2.5-7B-Instruct...
+INFO 12-15 23:35:56 [cuda.py:334] Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].
+INFO 12-15 23:35:56 [flash_attn.py:596] Using FlashAttention version 3
+<frozen importlib._bootstrap_external>:1301: FutureWarning: The cuda.cudart module is deprecated and will be removed in a future release, please switch to use the cuda.bindings.runtime module instead.
+<frozen importlib._bootstrap_external>:1301: FutureWarning: The cuda.nvrtc module is deprecated and will be removed in a future release, please switch to use the cuda.bindings.nvrtc module instead.
+INFO 12-15 23:35:57 [weight_utils.py:848] Prefetching checkpoint files into page cache started (in background)
+Loading safetensors checkpoint shards:   0% Completed | 0/4 [00:00<?, ?it/s]
+INFO 12-15 23:35:57 [weight_utils.py:825] Prefetching checkpoint files: 10% (1/4)
+INFO 12-15 23:35:57 [weight_utils.py:825] Prefetching checkpoint files: 20% (2/4)
+INFO 12-15 23:35:57 [weight_utils.py:825] Prefetching checkpoint files: 30% (3/4)
+Loading safetensors checkpoint shards:  25% Completed | 1/4 [00:03<00:11,  3.77s/it]
+INFO 12-15 23:36:01 [weight_utils.py:825] Prefetching checkpoint files: 40% (4/4)
+INFO 12-15 23:36:01 [weight_utils.py:843] Prefetching checkpoint files into page cache finished in 3.99s
+Loading safetensors checkpoint shards:  50% Completed | 2/4 [00:04<00:03,  1.93s/it]
+Loading safetensors checkpoint shards:  75% Completed | 3/4 [00:04<00:01,  1.31s/it]
+Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:05<00:00,  1.00it/s]
+Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:05<00:00,  1.38s/it]
+
+INFO 12-15 23:36:02 [default_loader.py:384] Loading weights took 5.56 seconds
+INFO 12-15 23:36:03 [gpu_model_runner.py:4820] Model loading took 14.25 GiB memory and 8.050392 seconds
+INFO 12-15 23:36:09 [backends.py:1051] Using cache directory: /scratch/zha.j/efficient_reasoning/cache/vllm/torch_compile_cache/82771821f0/rank_0_0/backbone for vLLM's torch.compile
+INFO 12-15 23:36:09 [backends.py:1111] Dynamo bytecode transform time: 5.49 s
+INFO 12-15 23:36:09 [backends.py:372] Cache the graph of compile range (1, 16384) for later use
+INFO 12-15 23:36:10 [backends.py:390] Compiling a graph for compile range (1, 16384) takes 1.44 s
+INFO 12-15 23:36:12 [decorators.py:655] saved AOT compiled function to /scratch/zha.j/efficient_reasoning/cache/vllm/torch_compile_cache/torch_aot_compile/acf63a3a04fe163d69b3c9c6d88734356aee9915a964c6120f9f504ad1f40925/rank_0_0/model
+INFO 12-15 23:36:12 [monitor.py:48] torch.compile took 8.47 s in total
+INFO 12-15 23:36:12 [monitor.py:76] Initial profiling/warmup run took 0.17 s
+INFO 12-15 23:36:13 [kv_cache_utils.py:829] Overriding num_gpu_blocks=0 with num_gpu_blocks_override=512
+INFO 12-15 23:36:13 [gpu_model_runner.py:5876] Profiling CUDA graph memory: PIECEWISE=51 (largest=512), FULL=51 (largest=512)
+INFO 12-15 23:36:15 [gpu_model_runner.py:5955] Estimated CUDA graph memory: 0.71 GiB total
+INFO 12-15 23:36:15 [gpu_worker.py:436] Available KV cache memory: 102.09 GiB
+INFO 12-15 23:36:15 [gpu_worker.py:470] In v0.19, CUDA graph memory profiling will be enabled by default (VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=1), which more accurately accounts for CUDA graph memory during KV cache allocation. To try it now, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=1 and increase --gpu-memory-utilization from 0.8500 to 0.8551 to maintain the same effective KV cache size.
+INFO 12-15 23:36:15 [kv_cache_utils.py:1319] GPU KV cache size: 1,911,520 tokens
+INFO 12-15 23:36:15 [kv_cache_utils.py:1324] Maximum concurrency for 258 tokens per request: 7027.65x
+2026-12-15 23:36:15,651 - INFO - autotuner.py:262 - flashinfer.jit: [Autotuner]: Autotuning process starts ...
+2026-12-15 23:36:15,660 - INFO - autotuner.py:268 - flashinfer.jit: [Autotuner]: Autotuning process ends
+Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):   6%|▌         | 3/51 [00:00<00:01, 27.35it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  14%|█▎        | 7/51 [00:00<00:01, 32.56it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  22%|██▏       | 11/51 [00:00<00:01, 33.86it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  29%|██▉       | 15/51 [00:00<00:01, 34.47it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  37%|███▋      | 19/51 [00:00<00:00, 36.28it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  45%|████▌     | 23/51 [00:00<00:00, 36.99it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  53%|█████▎    | 27/51 [00:00<00:00, 36.27it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  61%|██████    | 31/51 [00:00<00:00, 35.25it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  69%|██████▊   | 35/51 [00:00<00:00, 35.76it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  76%|███████▋  | 39/51 [00:01<00:00, 35.00it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  84%|████████▍ | 43/51 [00:01<00:00, 35.17it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE):  92%|█████████▏| 47/51 [00:01<00:00, 34.81it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE): 100%|██████████| 51/51 [00:01<00:00, 30.29it/s]Capturing CUDA graphs (mixed prefill-decode, PIECEWISE): 100%|██████████| 51/51 [00:01<00:00, 33.66it/s]
+Capturing CUDA graphs (decode, FULL):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (decode, FULL):  10%|▉         | 5/51 [00:00<00:01, 45.73it/s]Capturing CUDA graphs (decode, FULL):  20%|█▉        | 10/51 [00:00<00:00, 47.76it/s]Capturing CUDA graphs (decode, FULL):  31%|███▏      | 16/51 [00:00<00:00, 50.48it/s]Capturing CUDA graphs (decode, FULL):  43%|████▎     | 22/51 [00:00<00:00, 53.67it/s]Capturing CUDA graphs (decode, FULL):  57%|█████▋    | 29/51 [00:00<00:00, 56.39it/s]Capturing CUDA graphs (decode, FULL):  69%|██████▊   | 35/51 [00:00<00:00, 56.86it/s]Capturing CUDA graphs (decode, FULL):  82%|████████▏ | 42/51 [00:00<00:00, 57.85it/s]Capturing CUDA graphs (decode, FULL):  96%|█████████▌| 49/51 [00:00<00:00, 58.84it/s]Capturing CUDA graphs (decode, FULL): 100%|██████████| 51/51 [00:00<00:00, 56.15it/s]
+INFO 12-15 23:36:18 [gpu_model_runner.py:6046] Graph capturing finished in 3 secs, took 0.88 GiB
+INFO 12-15 23:36:18 [gpu_worker.py:597] CUDA graph pool memory: 0.88 GiB (actual), 0.71 GiB (estimated), difference: 0.17 GiB (19.6%).
+INFO 12-15 23:36:18 [core.py:283] init engine (profile, create kv cache, warmup model) took 15.48 seconds
+case 0 qid 89: 96 reasoning tokens, pre 88, post 10, 29 deletions, 2378 candidates (427692 tokens) in 27s = 15824 tok/s; aligned with demo: True; published order: first 29 deletions identical, 70%-set overlap 1.00
+  fidelity: authors' function gives the same deletion order
+  step 0 reversed     : max token diff prompt 1.128, scoring region 0.250 (mean 0.0003); largest in prompt; candidate sums move up to 0.863; winner changed: False (rank 1); repeat vs stored 1.29
+  step 0 one at a time: max token diff prompt 1.128, scoring region 0.500 (mean 0.0112); largest in prompt; candidate sums move up to 0.681; winner changed: False (rank 1); repeat vs stored 1.29
+  step 14 reversed     : max token diff prompt 0.000, scoring region 0.000 (mean 0.0000); largest in prompt; candidate sums move up to 0.000; winner changed: False (rank 1); repeat vs stored 0.811
+  step 14 one at a time: max token diff prompt 1.128, scoring region 0.624 (mean 0.0125); largest in prompt; candidate sums move up to 0.811; winner changed: False (rank 1); repeat vs stored 0.811
+case 1 qid 26: 109 reasoning tokens, pre 96, post 8, 33 deletions, 3069 candidates (604516 tokens) in 61s = 9854 tok/s; aligned with demo: True; published order: first 9 deletions identical, 70%-set overlap 0.76
+  fidelity: authors' function gives the DIFFERENT deletion order (first difference at step 24)
+  step 0 reversed     : max token diff prompt 0.705, scoring region 0.263 (mean 0.0001); largest in prompt; candidate sums move up to 0.234; winner changed: False (rank 1); repeat vs stored 0
+  step 0 one at a time: max token diff prompt 0.705, scoring region 0.750 (mean 0.0081); largest in scoring; candidate sums move up to 0.918; winner changed: False (rank 1); repeat vs stored 0
+  step 16 reversed     : max token diff prompt 1.128, scoring region 0.750 (mean 0.0003); largest in prompt; candidate sums move up to 0.236; winner changed: False (rank 1); repeat vs stored 0
+  step 16 one at a time: max token diff prompt 1.128, scoring region 0.749 (mean 0.0137); largest in prompt; candidate sums move up to 0.927; winner changed: False (rank 1); repeat vs stored 0
+case 2 qid 53: 118 reasoning tokens, pre 83, post 9, 36 deletions, 3618 candidates (696732 tokens) in 72s = 9676 tok/s; aligned with demo: True; published order: first 1 deletions identical, 70%-set overlap 0.89
+  step 0 reversed     : max token diff prompt 0.705, scoring region 0.217 (mean 0.0001); largest in prompt; candidate sums move up to 0.016; winner changed: False (rank 1); repeat vs stored 0.587
+  step 0 one at a time: max token diff prompt 0.705, scoring region 0.500 (mean 0.0101); largest in prompt; candidate sums move up to 1.071; winner changed: False (rank 1); repeat vs stored 0.587
+  step 18 reversed     : max token diff prompt 0.705, scoring region 0.375 (mean 0.0003); largest in prompt; candidate sums move up to 0.393; winner changed: False (rank 1); repeat vs stored 0.871
+  step 18 one at a time: max token diff prompt 0.705, scoring region 0.625 (mean 0.0174); largest in prompt; candidate sums move up to 0.955; winner changed: True (rank 2); repeat vs stored 0.871
+case 3 qid 81: 130 reasoning tokens, pre 82, post 10, 39 deletions, 4329 candidates (879398 tokens) in 93s = 9470 tok/s; aligned with demo: True; published order: first 0 deletions identical, 70%-set overlap 0.95
+  step 0 reversed     : max token diff prompt 0.979, scoring region 0.163 (mean 0.0001); largest in prompt; candidate sums move up to 0.079; winner changed: False (rank 1); repeat vs stored 0.305
+  step 0 one at a time: max token diff prompt 0.979, scoring region 0.750 (mean 0.0098); largest in prompt; candidate sums move up to 1.160; winner changed: True (rank 2); repeat vs stored 0.305
+  step 19 reversed     : max token diff prompt 1.128, scoring region 0.186 (mean 0.0001); largest in prompt; candidate sums move up to 0.127; winner changed: False (rank 1); repeat vs stored 0.099
+  step 19 one at a time: max token diff prompt 1.128, scoring region 0.750 (mean 0.0160); largest in prompt; candidate sums move up to 1.347; winner changed: False (rank 1); repeat vs stored 0.099
+case 4 qid 34: 137 reasoning tokens, pre 87, post 9, 42 deletions, 4893 candidates (1041040 tokens) in 112s = 9327 tok/s; aligned with demo: True; published order: first 3 deletions identical, 70%-set overlap 0.67
+  step 0 reversed     : max token diff prompt 0.705, scoring region 0.250 (mean 0.0001); largest in prompt; candidate sums move up to 0.423; winner changed: False (rank 1); repeat vs stored 0
+  step 0 one at a time: max token diff prompt 0.705, scoring region 0.750 (mean 0.0089); largest in scoring; candidate sums move up to 1.239; winner changed: False (rank 1); repeat vs stored 0
+  step 21 reversed     : max token diff prompt 0.705, scoring region 0.499 (mean 0.0003); largest in prompt; candidate sums move up to 0.538; winner changed: False (rank 1); repeat vs stored 0
+  step 21 one at a time: max token diff prompt 0.705, scoring region 0.750 (mean 0.0138); largest in scoring; candidate sums move up to 1.680; winner changed: False (rank 1); repeat vs stored 0
+case 5 qid 49: 137 reasoning tokens, pre 82, post 9, 42 deletions, 4893 candidates (1016575 tokens) in 106s = 9577 tok/s; aligned with demo: True; published order: first 13 deletions identical, 70%-set overlap 0.95
+  step 0 reversed     : max token diff prompt 0.705, scoring region 0.250 (mean 0.0001); largest in prompt; candidate sums move up to 0.143; winner changed: False (rank 1); repeat vs stored 0.525
+  step 0 one at a time: max token diff prompt 0.705, scoring region 0.562 (mean 0.0083); largest in prompt; candidate sums move up to 0.958; winner changed: False (rank 1); repeat vs stored 0.525
+  step 21 reversed     : max token diff prompt 1.128, scoring region 0.375 (mean 0.0003); largest in prompt; candidate sums move up to 0.400; winner changed: False (rank 1); repeat vs stored 0.976
+  step 21 one at a time: max token diff prompt 1.128, scoring region 0.500 (mean 0.0136); largest in prompt; candidate sums move up to 1.222; winner changed: False (rank 1); repeat vs stored 0.976
+case 6 qid 1: 144 reasoning tokens, pre 102, post 9, 44 deletions, 5390 candidates (1260270 tokens) in 133s = 9453 tok/s; aligned with demo: True; published order: first 7 deletions identical, 70%-set overlap 0.89
+  step 0 reversed     : max token diff prompt 0.979, scoring region 0.249 (mean 0.0000); largest in prompt; candidate sums move up to 0.139; winner changed: False (rank 1); repeat vs stored 0.207
+  step 0 one at a time: max token diff prompt 0.979, scoring region 0.558 (mean 0.0061); largest in prompt; candidate sums move up to 0.928; winner changed: False (rank 1); repeat vs stored 0.207
+  step 22 reversed     : max token diff prompt 0.705, scoring region 0.625 (mean 0.0002); largest in prompt; candidate sums move up to 0.965; winner changed: False (rank 1); repeat vs stored 0
+  step 22 one at a time: max token diff prompt 0.705, scoring region 0.499 (mean 0.0122); largest in prompt; candidate sums move up to 1.035; winner changed: False (rank 1); repeat vs stored 0
+case 7 qid 7: 150 reasoning tokens, pre 86, post 9, 45 deletions, 5760 candidates (1286310 tokens) in 136s = 9425 tok/s; aligned with demo: True; published order: first 10 deletions identical, 70%-set overlap 0.33
+  step 0 reversed     : max token diff prompt 0.979, scoring region 0.147 (mean 0.0000); largest in prompt; candidate sums move up to 0.759; winner changed: False (rank 1); repeat vs stored 0.476
+  step 0 one at a time: max token diff prompt 0.979, scoring region 0.500 (mean 0.0072); largest in prompt; candidate sums move up to 1.248; winner changed: False (rank 1); repeat vs stored 0.476
+  step 22 reversed     : max token diff prompt 0.979, scoring region 0.250 (mean 0.0002); largest in prompt; candidate sums move up to 0.166; winner changed: False (rank 1); repeat vs stored 0
+  step 22 one at a time: max token diff prompt 0.979, scoring region 0.500 (mean 0.0100); largest in prompt; candidate sums move up to 1.157; winner changed: False (rank 1); repeat vs stored 0
+Traceback (most recent call last):
+  File "/scratch/zha.j/efficient_reasoning/parity/12648679/prune_parity_vllm.py", line 221, in <module>
+    main()
+  File "/scratch/zha.j/efficient_reasoning/parity/12648679/prune_parity_vllm.py", line 216, in main
+    assert all(fid), f"authors' function disagrees with this implementation: {fid}"
+           ^^^^^^^^
+AssertionError: authors' function disagrees with this implementation: [True, False]
+INFO 12-15 23:52:49 [core.py:1210] Shutdown initiated (timeout=0)
+INFO 12-15 23:52:49 [core.py:1233] Shutdown complete
+ERROR 12-15 23:52:49 [core_client.py:667] Engine core proc EngineCore died unexpectedly, shutting down client.
+STEP parity-vllm FAIL rc=1 (1055s; rc 124 = step time limit)
+
+== STEP parity-hf start 2026-12-15T23:52:54-05:00
+transformers 5.5.4 torch 2.10.0+cu129; 8 cases from vLLM 0.19.1; TF32 matmul allowed: False
+Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]Loading weights:   0%|          | 1/339 [00:00<04:06,  1.37it/s]Loading weights:   5%|▌         | 17/339 [00:00<00:12, 26.35it/s]Loading weights:   8%|▊         | 28/339 [00:00<00:07, 41.34it/s]Loading weights:  12%|█▏        | 40/339 [00:01<00:05, 55.34it/s]Loading weights:  15%|█▌        | 52/339 [00:01<00:05, 56.54it/s]Loading weights:  22%|██▏       | 76/339 [00:01<00:03, 80.82it/s]Loading weights:  26%|██▋       | 89/339 [00:01<00:03, 82.06it/s]Loading weights:  30%|██▉       | 101/339 [00:01<00:02, 84.97it/s]Loading weights:  33%|███▎      | 113/339 [00:01<00:02, 88.12it/s]Loading weights:  37%|███▋      | 125/339 [00:01<00:02, 90.00it/s]Loading weights:  40%|████      | 137/339 [00:02<00:02, 96.74it/s]Loading weights:  44%|████▎     | 148/339 [00:02<00:01, 97.94it/s]Loading weights:  47%|████▋     | 160/339 [00:02<00:01, 99.14it/s]Loading weights:  51%|█████     | 172/339 [00:02<00:01, 101.42it/s]Loading weights:  54%|█████▍    | 184/339 [00:02<00:01, 98.84it/s] Loading weights:  58%|█████▊    | 196/339 [00:02<00:01, 96.72it/s]Loading weights:  61%|██████▏   | 208/339 [00:02<00:01, 88.94it/s]Loading weights:  65%|██████▍   | 220/339 [00:02<00:01, 89.51it/s]Loading weights:  68%|██████▊   | 232/339 [00:03<00:01, 84.99it/s]Loading weights:  73%|███████▎  | 246/339 [00:03<00:01, 92.24it/s]Loading weights:  76%|███████▌  | 257/339 [00:03<00:00, 95.11it/s]Loading weights:  79%|███████▉  | 268/339 [00:03<00:00, 98.39it/s]Loading weights:  83%|████████▎ | 280/339 [00:03<00:00, 90.21it/s]Loading weights:  86%|████████▌ | 292/339 [00:03<00:00, 97.51it/s]Loading weights:  90%|████████▉ | 304/339 [00:03<00:00, 97.84it/s]Loading weights:  93%|█████████▎| 316/339 [00:04<00:00, 89.87it/s]Loading weights:  97%|█████████▋| 328/339 [00:04<00:00, 91.35it/s]Loading weights: 100%|██████████| 339/339 [00:04<00:00, 81.27it/s]
+Qwen loaded in fp32 in 7s
+120 steps scheduled; budget 35 min
+case step cands agree margin_fp32 margin_vllm regret rank max_rel_err  sec
+   0    0    96 True       4.4828      4.8784  0.000    1      0.8594   15
+   1    0   109 True       1.5533      1.8140  0.000    1      0.9974   20
+   2    0   118 True       2.0090      1.9138  0.000    1      0.8795   23
+   3    0   130 True       0.1995      0.3185  0.000    1      0.9731   25
+   4    0   137 True       0.2481      0.4567  0.000    1      0.7946   30
+   5    0   137 True       3.9706      3.2211  0.000    1      1.0689   30
+   6    0   144 True       3.6902      4.0555  0.000    1      1.0436   35
+   7    0   150 True       1.0977      0.4966  0.000    1      1.0267   33
+   0    1    95 True       1.4474      1.3313  0.000    1      0.9082   16
+   1    1   108 True       2.2834      1.7536  0.000    1      1.1247   20
+   2    1   117 True       2.2706      1.5087  0.000    1      1.6216   20
+   3    1   129 True       0.9201      1.0171  0.000    1      0.7112   26
+   4    1   136 True       2.3229      2.1328  0.000    1      1.0364   28
+   5    1   136 True       1.6190      2.2444  0.000    1      1.0794   30
+   6    1   143 True       4.7723      4.4367  0.000    1      0.7540   35
+   7    1   149 True      10.9165     11.0733  0.000    1      1.1471   32
+   0    2    94 True       2.3181      2.7558  0.000    1      1.0318   16
+   1    2   107 False      0.3422      0.0586  0.342    2      0.9535   20
+   2    2   116 True       6.8514      6.8468  0.000    1      1.0137   21
+   3    2   128 True       1.8019      1.4754  0.000    1      0.6040   24
+   4    2   135 True       3.7427      3.9594  0.000    1      0.9137   29
+   5    2   135 True       1.2677      1.1237  0.000    1      0.7965   29
+   6    2   142 True       9.4553      9.8739  0.000    1      0.7707   34
+   7    2   148 True       1.3655      1.4407  0.000    1      1.6375   33
+   0    3    93 True       0.4794      1.0417  0.000    1      1.0513   16
+   1    3   106 True       1.9470      1.8599  0.000    1      0.9765   19
+   2    3   115 True       3.3863      3.3567  0.000    1      1.1078   22
+   3    3   127 False      0.0821      0.4983  0.082    2      1.1241   24
+   4    3   134 False      0.2516      0.1412  0.252    2      0.9840   29
+   5    3   134 True       0.5646      0.6897  0.000    1      0.7607   27
+   6    3   141 True       2.0756      2.0772  0.000    1      0.7058   34
+   7    3   147 True       0.8813      0.9480  0.000    1      1.1982   32
+   0    4    92 True       0.0077      0.2679  0.000    1      0.9094   15
+   1    4   105 True       0.3974      0.1324  0.000    1      0.9205   19
+   2    4   114 True      17.1893     16.3956  0.000    1      1.4139   21
+   3    4   126 True       4.6975      4.8670  0.000    1      0.8415   24
+   4    4   133 True       6.3747      6.5810  0.000    1      0.9290   28
+   5    4   133 True       0.5626      0.4183  0.000    1      0.7919   26
+   6    4   140 True       5.5795      5.3048  0.000    1      1.0627   33
+   7    4   146 True       6.2983      6.4986  0.000    1      1.4092   32
+   0    5    91 True      13.6047     13.7794  0.000    1      0.8737   15
+   1    5   104 True       3.1112      3.1961  0.000    1      1.0634   19
+   2    5   113 False      0.4984      0.0518  0.498    2      0.9900   20
+   3    5   125 True       1.5904      2.0622  0.000    1      1.0761   24
+   4    5   132 True      10.5967     10.6780  0.000    1      1.0433   27
+   5    5   132 True       1.7956      1.9625  0.000    1      0.7415   26
+   6    5   139 True       6.5811      6.5211  0.000    1      1.0360   33
+   7    5   145 True       3.6219      3.2572  0.000    1      0.9472   31
+   0    6    90 True       0.4227      0.6715  0.000    1      0.8221   14
+   1    6   103 True      14.4153     14.5544  0.000    1      1.0888   19
+   2    6   112 True       3.5400      3.6947  0.000    1      0.8677   20
+   3    6   124 True      12.6925     12.1379  0.000    1      1.2462   23
+   4    6   131 True       8.2296      8.3237  0.000    1      1.0155   27
+   5    6   131 True       1.2544      2.1603  0.000    1      1.6734   26
+   6    6   138 True       6.3366      6.1107  0.000    1      1.5044   32
+   7    6   144 True       6.9212      6.6554  0.000    1      1.1736   31
+   0    7    89 False      0.1974      0.1872  0.197    2      1.6732   14
+   1    7   102 True       1.0045      1.6074  0.000    1      0.9918   18
+   2    7   111 True       2.1564      2.2332  0.000    1      1.2617   19
+   3    7   123 True       0.9903      1.4768  0.000    1      0.9349   23
+   4    7   130 False      0.0860      0.4146  0.086    2      1.1472   27
+   5    7   130 True       0.2355      0.5144  0.000    1      0.7540   25
+   6    7   137 True       0.1835      0.3871  0.000    1      1.1553   31
+   7    7   143 True       3.0490      2.6084  0.000    1      1.2942   30
+   0   10    86 True      28.1956     28.0899  0.000    1      1.0290   14
+   1   10    99 True       1.6332      1.7086  0.000    1      0.8552   17
+   2   10   108 True       0.8399      0.9428  0.000    1      1.0415   18
+   3   10   120 True       0.3863      0.3878  0.000    1      1.0155   22
+   4   10   127 False      0.1431      0.0632  0.189    3      1.3796   24
+   5   10   127 True       1.8862      1.8859  0.000    1      0.8496   24
+   6   10   134 True       0.4388      0.5502  0.000    1      1.0777   28
+   7   10   140 True       0.4270      0.3725  0.000    1      1.2799   28
+   0   15    81 True       3.9187      3.2171  0.000    1      1.0782   13
+   1   15    94 True      13.0782     13.4694  0.000    1      0.7813   16
+   2   15   103 True       0.4238      0.4678  0.000    1      0.9530   17
+   3   15   115 True       0.4577      0.3904  0.000    1      0.6992   20
+   4   15   122 True       1.5225      2.0484  0.000    1      1.4613   23
+   5   15   122 True      12.7561     12.1902  0.000    1      0.9284   22
+   6   15   129 True       1.3188      0.8864  0.000    1      0.9068   27
+   7   15   135 True       1.2545      1.1297  0.000    1      0.8023   28
+   0   20    76 True       0.0485      0.5783  0.000    1      1.1310   12
+   1   20    89 True       0.9751      0.4011  0.000    1      1.0818   15
+   2   20    98 True       4.7581      5.2218  0.000    1      1.2684   16
+   3   20   110 True       2.0477      1.0467  0.000    1      1.1659   19
+   4   20   117 True       1.4295      1.9762  0.000    1      2.0678   21
+   5   20   117 True       0.6663      1.0236  0.000    1      1.1970   21
+   6   20   124 False      0.2296      0.0180  0.230    2      0.9320   25
+   7   20   130 True       2.9732      2.7263  0.000    1      0.8422   25
+   0   25    71 True       0.6411      1.0155  0.000    1      1.1434   11
+time budget reached after 89 of 120 steps
+
+89 steps compared in 35.2 min; winners agree at 81
+FP32 margin quantiles (nats) p10/p50/p90: 0.234/1.633/9.684; below 0.05: 2, below 0.1: 4, below TAU=0.5: 22
+vLLM-vs-FP32 ranking error per step (max over candidates, relative to the FP32 winner) p50/p90/max: 1.027/1.386/2.068
+  disagreement: case 1 step 2: FP32 margin 0.3422, vLLM choice is FP32 rank 2, 0.3422 nats below the FP32 winner
+  disagreement: case 3 step 3: FP32 margin 0.0821, vLLM choice is FP32 rank 2, 0.0821 nats below the FP32 winner
+  disagreement: case 4 step 3: FP32 margin 0.2516, vLLM choice is FP32 rank 2, 0.2516 nats below the FP32 winner
+  disagreement: case 2 step 5: FP32 margin 0.4984, vLLM choice is FP32 rank 2, 0.4984 nats below the FP32 winner
+  disagreement: case 0 step 7: FP32 margin 0.1974, vLLM choice is FP32 rank 2, 0.1974 nats below the FP32 winner
+  disagreement: case 4 step 7: FP32 margin 0.0860, vLLM choice is FP32 rank 2, 0.0860 nats below the FP32 winner
+  disagreement: case 4 step 10: FP32 margin 0.1431, vLLM choice is FP32 rank 3, 0.1889 nats below the FP32 winner
+  disagreement: case 6 step 20: FP32 margin 0.2296, vLLM choice is FP32 rank 2, 0.2296 nats below the FP32 winner
+unambiguous steps (FP32 margin > 0.5): 67; disagreements among them: 0
+PARITY PASS
+STEP parity-hf PASS (2133s)
+
+== STEP fp32-master start 2026-12-16T00:28:27-05:00
+W1216 00:29:18.713000 734546 torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1216 00:29:18.935000 734546 torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]Loading weights:   0%|          | 1/291 [00:00<01:45,  2.76it/s]Loading weights:   8%|▊         | 23/291 [00:00<00:04, 63.85it/s]Loading weights:  12%|█▏        | 36/291 [00:00<00:03, 78.93it/s]Loading weights:  17%|█▋        | 49/291 [00:00<00:03, 78.26it/s]Loading weights:  21%|██        | 60/291 [00:00<00:03, 74.41it/s]Loading weights:  24%|██▍       | 70/291 [00:01<00:03, 61.23it/s]Loading weights:  29%|██▉       | 85/291 [00:01<00:02, 77.40it/s]Loading weights:  33%|███▎      | 96/291 [00:01<00:02, 83.45it/s]Loading weights:  36%|███▋      | 106/291 [00:01<00:02, 84.90it/s]Loading weights:  40%|███▉      | 116/291 [00:01<00:02, 83.87it/s]Loading weights:  43%|████▎     | 126/291 [00:01<00:01, 85.65it/s]Loading weights:  47%|████▋     | 136/291 [00:01<00:01, 81.47it/s]Loading weights:  50%|████▉     | 145/291 [00:01<00:01, 82.95it/s]Loading weights:  53%|█████▎    | 154/291 [00:02<00:02, 55.79it/s]Loading weights:  60%|██████    | 176/291 [00:02<00:01, 87.14it/s]Loading weights:  65%|██████▍   | 188/291 [00:02<00:01, 86.44it/s]Loading weights:  68%|██████▊   | 199/291 [00:02<00:01, 62.90it/s]Loading weights:  75%|███████▍  | 217/291 [00:02<00:00, 82.12it/s]Loading weights:  79%|███████▊  | 229/291 [00:03<00:00, 83.18it/s]Loading weights:  82%|████████▏ | 240/291 [00:03<00:00, 80.18it/s]Loading weights:  86%|████████▌ | 250/291 [00:03<00:00, 83.77it/s]Loading weights:  89%|████████▉ | 260/291 [00:03<00:00, 84.56it/s]Loading weights:  93%|█████████▎| 270/291 [00:03<00:00, 83.93it/s]Loading weights:  96%|█████████▌| 279/291 [00:03<00:00, 82.48it/s]Loading weights:  99%|█████████▉| 288/291 [00:03<00:00, 82.05it/s]Loading weights: 100%|██████████| 291/291 [00:03<00:00, 77.02it/s]
+Mistral loaded in fp32 in 8s: 27.0 GiB allocated
+== fp32 master weights + bf16 autocast, AdamW fp32 states, gradient checkpointing, seq len 2048, random tokens
+ B  tokens/step  peak_alloc_GiB  peak_reserved_GiB  sec/step  status
+ 1         2048           108.1              114.4      0.36  ok
+ 2         4096           108.5              118.3      0.84  ok
+ 4         8192           109.7              114.1      2.41  ok
+ 8        16384           112.1              115.0      6.25  ok
+16        32768           122.1              129.8     13.99  ok
+FP32-MASTER PROBE DONE
+STEP fp32-master PASS (105s)
+NVIDIA H200, 570.86.15
+
+done 2026-12-16T00:30:12-05:00; failed steps: parity-vllm
