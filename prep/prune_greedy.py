@@ -37,9 +37,14 @@ def top(s, scores, k=3):
     return [[s["indices"][i], scores[i]] for i in order]
 
 
-def new_record(ex, keep_ratio):
+def new_record(ex, keep_ratio, n_del=None):
+    """Stop at the authors' point for keep_ratio, or after exactly n_del deletions (keep_ratio=None)."""
     n = len(ex["reason"])
-    return dict(key=ex["key"], n=n, keep_ratio=keep_ratio, n_del=n_deletions(n, keep_ratio), path=[], margin=[],
+    if n_del is None:
+        n_del = n_deletions(n, keep_ratio)
+    elif keep_ratio is not None or not 0 <= n_del <= n:
+        raise ValueError("give keep_ratio or a valid n_del, not both")
+    return dict(key=ex["key"], n=n, keep_ratio=keep_ratio, n_del=n_del, path=[], margin=[],
                 top=[], seconds=[], logical_tokens=[], done=False)
 
 

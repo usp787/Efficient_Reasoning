@@ -1,7 +1,7 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status on 16 December 2026 (ET)** — Setup, data checks, GPU smoke tests, a pruning-parity check, a [pruning speed benchmark](#pruning-speed-benchmark), [teacher sampling and an end-to-end pruning calibration](#teacher-sampling-and-pruning-calibration) are done. The accepted pool has 6,659 examples against the paper's 6,650. Exact greedy pruning costs about 80 H200-seconds per example to 70% retention, close to the paper's per-example cost. Student accuracy remains unreported.
+**Status on 16 December 2026 (ET)** — Setup, data checks, GPU smoke tests, a pruning-parity check, a [pruning speed benchmark](#pruning-speed-benchmark), [teacher sampling and an end-to-end pruning calibration](#teacher-sampling-and-pruning-calibration) are done. The accepted pool has 6,659 examples against the paper's 6,650. Exact greedy pruning costs about 80 H200-seconds per example to 70% retention, close to the paper's per-example cost. [Pilot pruning](#pilot-pruning-jobs) of 256 examples was submitted at 15:36 ET as two sequential jobs. Student accuracy remains unreported.
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
@@ -21,6 +21,7 @@ Once the published panel is reproduced, the plan extends the same pruning paths 
 | Pruning speed, single steps | Done ([job 12653874](#pruning-speed-benchmark)): a shared-prefix PyTorch BF16 scorer is 2.44 times faster than vLLM, with no clear-cut FP32 disagreement and identical scores on repeat |
 | Pruning speed, complete paths | Done ([job 12662211](#calibration-result)): 78,600 logical tokens per second end to end; about 80 s per example to 70% and 128 s to 10% |
 | Main teacher sampling | Done ([job 12662212](#teacher-sampling-and-pruning-calibration)): 6,659 accepted examples, against 6,650 in the paper |
+| Pilot pruning, 256 examples to one kept token | [Jobs 12665155 and 12665156](#pilot-pruning-jobs) submitted, to run one after the other |
 | Pruning at scale, student training, evaluation | Not started |
 
 ### Pruning speed benchmark
@@ -150,6 +151,17 @@ For each retention level, we summed the recorded step times up to that point on 
 - **Measure retention in Mistral tokens.** Follow [plan step 4](reproduction_plan.md#3-reproduce-the-published-result-first). Retokenize snapshots, choose the nearest reachable length for each target and match random deletion to the realized count. Allow extra pruning below 10% Qwen retention if needed. Report count mismatches and answer-boundary errors.
 
 Evaluate the untouched student, answer-only and full-reasoning SFT, then greedy and random deletion at all nine levels (21 conditions). First check that full-reasoning SFT beats both controls on dev. Use the pilot to identify possible accuracy drops for confirmation with more data and seeds.
+
+#### Pilot pruning jobs
+
+Submitted at **15:36:57 ET on 16 December** from `~/efficient_reasoning/submit_20261216_pilot_c82dc3a0/`: job **12665155** (shard 0), then job **12665156** (shard 1) with `--dependency=afterok:12665155 --kill-on-invalid-dep=yes`. Each uses one H200 on `gpu`, with a six-hour limit and `Requeue=0`. At submission 12665155 was **PENDING** (`Reason=Priority`) and 12665156 **PENDING** (`Reason=Dependency`). Code: [prune_pilot.slurm](prep/prune_pilot.slurm) and [prune_pilot.py](prep/prune_pilot.py). Before submission, CPU job 12665114 on node c0586 passed 16 offline tests, including [the pilot's shard, resume and snapshot tests](prep/test_prune_pilot.py), plus a dry run of the input freeze on the real pool.
+
+- **Inputs.** The 256 pilot examples are built from the teacher pool the way the authors' `prune_with_greedy.py` builds its inputs, with the teacher's own answer text and turn ending. Every reasoning token count matches the pool, and every reasoning decodes back to its original text. Examples are dealt longest first in A-B-B-A order. That gives 128 examples and 4.53 predicted H200-hours in shard 0, and 128 and 4.51 in shard 1, each with 4 examples longer than any calibration trace.
+- **One deletion order per example, run down to one kept token.** That completes the order. Going below 10% adds about a second per example, so the Mistral-token targets can use extra pruning without a second pass.
+- **Resume rule.** Each job first rescores three windows of calibration path q62 in a fresh process and requires the logged top three, bit for bit. A partial path from an earlier job is resumed only if that check passed and the path's last logged step rescores identically. Otherwise it is set aside and the example starts over.
+- **Fixed scorer and inputs.** The first job records hashes of the scorer files, and later jobs refuse to run if they differ. The teacher pool and calibration files are checked against fixed hashes.
+- **Leftovers.** Shard 1's job finishes its own examples, then anything shard 0 left unfinished, if time remains. If shard 0's job fails, Slurm cancels shard 1's job, and nothing is resubmitted automatically.
+- **Outputs.** Everything goes in `/scratch/zha.j/efficient_reasoning/pilot_prune/pilot256_joint/`: `paths/` holds one record per example, `snapshots.jsonl` the 2,304 snapshots (nine levels for each of 256 examples, decoded with the pruner tokenizer, answer text unchanged), and `jobs/<job id>/summary.json` the time to each level against the prediction. Each job copies its results to `~/efficient_reasoning/manifests/pilot_prune_<job id>/`. Matching retention in Mistral tokens and building the random-deletion controls come next, from the snapshots.
 
 ### Pinned inputs
 
