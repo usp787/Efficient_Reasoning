@@ -87,6 +87,13 @@ def repeated(ids, n=REPEAT_N, k=REPEAT_K):
     return bool(counts) and max(counts.values()) >= k
 
 
+def decode_mismatch(decoded, text):
+    """True if the tokenizer's decoding of the output IDs differs from vLLM's text. Mistral's tokenizer drops the
+    space that the first output token's word-start marker stands for, while vLLM keeps it, so that one leading
+    space is allowed. (Before 18 December 2026 the space was not allowed and every output was flagged.)"""
+    return decoded != text and " " + decoded != text
+
+
 def grade(text, finish, gold, parse_response, match_responses):
     """The authors' parse and match; a truncated output is wrong even when its answer matches."""
     answer, _, _, ok = parse_response(DATASET, text)
@@ -164,7 +171,7 @@ def generate(root, model_dir, out):
         g = grade(c.text, c.finish_reason, r["gold"], parse_response, match_responses)
         rows.append(dict(idx=r["idx"], qhash=r["qhash"], gold=r["gold"], text=c.text, n_tokens=len(ids),
                          finish=c.finish_reason, repeated=repeated(ids),
-                         decode_mismatch=tok.decode(ids, skip_special_tokens=True) != c.text, **g))
+                         decode_mismatch=decode_mismatch(tok.decode(ids, skip_special_tokens=True), c.text), **g))
     summary = dict(model=str(model_dir), label=out.name.removesuffix(".jsonl"), **summarize(rows), config=CONFIG,
                    load_seconds=load_s, generate_seconds=gen_s,
                    output_tok_per_s=sum(r["n_tokens"] for r in rows) / gen_s,

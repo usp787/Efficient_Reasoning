@@ -1,4 +1,5 @@
-"""Full-parameter SFT of the Mistral student on one pilot condition (plan step 5), in plain PyTorch. See stage_a.slurm.
+"""Full-parameter SFT of the Mistral student on one condition (plan step 5), in plain PyTorch. See stage_a.slurm and
+scale_sft.slurm. The condition file must hold exactly --examples distinct examples (256 for the pilot).
 
 Precision. The weights stay in fp32 as the master copy. Forward and backward run under torch.autocast(bfloat16), and
 fused AdamW keeps fp32 states. This is what HF Trainer does with an fp32 model and bf16=True, and what
@@ -26,7 +27,7 @@ Face layout, with the same tensor names, config and tokenizer files, ready for v
 <out>.partial, which is renamed to <out> at the end. A finished <out> is skipped. A leftover <out>.partial from an
 interrupted run is deleted and training starts over: a run takes minutes, so there is no mid-run resume.
 
-usage: python -I train_sft.py <root> <condition .jsonl> <out dir> [--seed S]
+usage: python -I train_sft.py <root> <condition .jsonl> <out dir> [--seed S] [--examples N]
 """
 import argparse
 import hashlib
@@ -182,6 +183,7 @@ def main(argv=None):
     ap.add_argument("condition", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--examples", type=int, default=N_EXAMPLES, help="required number of distinct examples")
     args = ap.parse_args(argv)
     out, partial = args.out, args.out.with_name(args.out.name + ".partial")
     if (out / "train_summary.json").exists():
@@ -197,8 +199,8 @@ def main(argv=None):
     import transformers
     from transformers import AutoModelForCausalLM, AutoTokenizer
     base = args.root / MODEL
+    rows = load_rows(args.condition, n=args.examples)
     tok = AutoTokenizer.from_pretrained(base)
-    rows = load_rows(args.condition)
     data = {r["key"]: encode(tok, r) for r in rows}
     keys = [r["key"] for r in rows]
     updates, ends = update_plan(keys, HP["epochs"], HP["batch"], args.seed)

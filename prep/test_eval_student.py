@@ -61,6 +61,13 @@ class GradeTests(unittest.TestCase):
         self.assertFalse(es.lenient_correct("no numbers", "18"))
         self.assertEqual(es.last_number('x 12,000, then {"answer": "12000"}.'), "12000")
 
+    def test_decode_mismatch_allows_one_leading_space(self):
+        self.assertFalse(es.decode_mismatch("Each pet", " Each pet"))  # what every Stage A output looked like
+        self.assertFalse(es.decode_mismatch("Each pet", "Each pet"))
+        self.assertTrue(es.decode_mismatch("Each pet", "  Each pet"))
+        self.assertTrue(es.decode_mismatch("Each pet", " Each pet "))
+        self.assertTrue(es.decode_mismatch("Each pat", " Each pet"))
+
     def test_repetition_flag(self):
         block = list(range(16))
         self.assertTrue(es.repeated([99] + block * 3))

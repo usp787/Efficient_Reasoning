@@ -120,6 +120,35 @@ class PlanTests(unittest.TestCase):
             self.assertGreaterEqual(28 * u, 256 * e)
             self.assertLess(28 * (u - 1), 256 * e)
 
+    def test_scaling_sizes(self):
+        """scale_sft.slurm's sizes: (updates, last update's size, epoch ends, warm-up updates)."""
+        expect = {1024: (183, 24, {1: 37, 2: 74, 3: 110, 4: 147, 5: 183}, 19),
+                  2048: (366, 20, {1: 74, 2: 147, 3: 220, 4: 293, 5: 366}, 37),
+                  4096: (732, 12, {1: 147, 2: 293, 3: 439, 4: 586, 5: 732}, 74),
+                  6659: (1190, 3, {1: 238, 2: 476, 3: 714, 4: 952, 5: 1190}, 119)}
+        for n, (total, last, ends, warmup) in expect.items():
+            keys = [f"i{i}" for i in range(n)]
+            updates, got_ends = ts.update_plan(keys, 5, 28, seed=0)
+            self.assertEqual((len(updates), len(updates[-1]), got_ends), (total, last, ends))
+            self.assertTrue(all(len(u) == 28 for u in updates[:-1]))
+            self.assertEqual(ts.warmup_updates(total, 0.1), warmup)
+
+    def test_examples_argument_reaches_load_rows(self):
+        tok = toy_tokenizer()
+        rows = [toy_row(tok, i, '{"answer": "1"}') for i in range(3)]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "c.jsonl"
+            p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+            out = Path(d) / "run"
+            with self.assertRaisesRegex(ValueError, "expected 256 distinct examples"):  # the default is the pilot's
+                ts.main([d, str(p), str(out)])
+            from unittest import mock
+            from transformers import AutoTokenizer
+            with mock.patch.object(AutoTokenizer, "from_pretrained", side_effect=RuntimeError("tokenizer reached")):
+                with self.assertRaisesRegex(RuntimeError, "tokenizer reached"):  # the count check passed
+                    ts.main([d, str(p), str(out), "--examples", "3"])
+            self.assertFalse(out.with_name("run.partial").exists())
+
     def test_order_depends_only_on_keys_seed_and_epoch(self):
         a, _ = ts.update_plan(self.keys, 5, 28, seed=0)
         self.assertEqual(a, ts.update_plan(list(self.keys), 5, 28, seed=0)[0])
