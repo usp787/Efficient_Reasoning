@@ -119,6 +119,23 @@ class CompareTests(unittest.TestCase):
             es.compare(d, out, ["answer:untouched"], ["answer:untouched"])
             self.assertEqual(json.loads(out.read_text())["verdict"], "FAIL")
 
+    def test_compare_preserves_unicode_line_separators(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            for label, right in (("full", range(0, 80)), ("untouched", range(0, 40))):
+                rows = [dict(idx=i, correct=i in right, text="step 1\u2028step 2\u2029\u0085", n_tokens=10)
+                        for i in range(100)]
+                (d / f"{label}.jsonl").write_text(
+                    "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+                (d / f"{label}.summary.json").write_text(json.dumps(dict(
+                    n=100, accuracy=len(right) / 100, parse_rate=1.0, truncated=0, repeated=0,
+                    lenient_correct=len(right), lenient_not_strict=0, output_tokens=dict(mean=10))))
+            out = d / "compare.json"
+            es.compare(d, out, ["full:untouched"], ["full:untouched"])
+            res = json.loads(out.read_text())
+            self.assertEqual(res["verdict"], "PASS")
+            self.assertAlmostEqual(res["pairs"]["full:untouched"]["diff"], 0.4)
+
 
 @unittest.skipUnless(os.environ.get("ER_ROOT"), "set ER_ROOT to check the authors' grader, the dev split and the real prompt")
 class ProjectTests(unittest.TestCase):

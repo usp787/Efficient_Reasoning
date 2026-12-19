@@ -67,7 +67,8 @@ def file_sha256(path):
 
 def load_rows(path, n=N_EXAMPLES):
     """The condition's rows in example-index order. Raises unless there are exactly n distinct examples."""
-    rows = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    with open(path, encoding="utf-8") as f:
+        rows = [json.loads(line) for line in f if line.strip()]
     if len(rows) != n or len({r["key"] for r in rows}) != n:
         raise ValueError(f"{path}: expected {n} distinct examples, found {len(rows)} rows")
     if len({r["condition"] for r in rows}) != 1:

@@ -94,8 +94,8 @@ def load_examples(run, decode):
     if fingerprint(data) != sha:
         raise ValueError("states.json changed after freeze")
     states = {s["key"]: s for s in data["states"]}
-    snaps = [json.loads(line) for line in (run / "snapshots.jsonl").read_text(encoding="utf-8").splitlines()
-             if line.strip()]
+    with open(run / "snapshots.jsonl", encoding="utf-8") as f:
+        snaps = [json.loads(line) for line in f if line.strip()]
     if len(snaps) != N_EXAMPLES or len({s["key"] for s in snaps}) != N_EXAMPLES or set(states) != {s["key"] for s in snaps}:
         raise ValueError("snapshots.jsonl does not hold exactly the frozen pilot examples")
     examples = []

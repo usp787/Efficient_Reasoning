@@ -73,8 +73,8 @@ def build_examples(root):
     from prune_parity_vllm import build
     tok, marker = tokenizer(root)
     tdir = root / TEACHER
-    pool = {r["idx"]: r for r in (json.loads(line) for line in
-                                  (tdir / "pool.jsonl").read_text(encoding="utf-8").splitlines() if line.strip())}
+    with open(tdir / "pool.jsonl", encoding="utf-8") as f:
+        pool = {r["idx"]: r for r in (json.loads(line) for line in f if line.strip())}
     pilot = read(tdir / "select_summary.json")["pilot"]["idx"]
     if len(pilot) != PILOT or len(set(pilot)) != PILOT or not set(pilot) <= set(pool):
         raise ValueError("pilot indices do not match the accepted pool")
@@ -278,9 +278,8 @@ def export(root, run, job):
     from prune_calib import telemetry, tokenizer
     data = load_states(run)
     tok, _ = tokenizer(root)
-    pool = {r["idx"]: r for r in (json.loads(line) for line in
-                                  (root / TEACHER / "pool.jsonl").read_text(encoding="utf-8").splitlines()
-                                  if line.strip())}
+    with open(root / TEACHER / "pool.jsonl", encoding="utf-8") as f:
+        pool = {r["idx"]: r for r in (json.loads(line) for line in f if line.strip())}
     d = run / "paths"
     recs = {s["key"]: read(d / f"{s['key']}.json") for s in data["states"] if (d / f"{s['key']}.json").exists()}
     lines, rows, partial = export_rows(data["states"], recs, pool, tok.decode)

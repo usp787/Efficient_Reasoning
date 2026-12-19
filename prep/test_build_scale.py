@@ -1,7 +1,10 @@
 """Offline CPU checks for build_scale.py: the length bins are the pilot's, subsets are nested, stratified and contain
 the pilot, and each example's rows equal what build_snapshots.build writes for `full` and `answer`."""
+import json
 import random
+import tempfile
 import unittest
+from pathlib import Path
 
 import build_scale as sc
 import build_snapshots as bs
@@ -93,6 +96,17 @@ class RowTests(unittest.TestCase):
                       + pilot_lines["full"][4:])
         with self.assertRaisesRegex(ValueError, "first difference at 3"):
             sc.build(pool, pilot, broken, self.count, fake_stats, problems, sizes=(32,))
+
+    def test_read_lines_preserves_unicode_line_separators(self):
+        q = "Part 1.\u2028Part 2.\u2029Part 3.\u0085"
+        row = dict(idx=899, key="i899", question=q)
+        expected = sc.line(row)
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "c.jsonl"
+            p.write_text(expected, encoding="utf-8")
+            lines = sc.read_lines(p)
+        self.assertEqual(lines, [expected])
+        self.assertEqual(json.loads(lines[0])["question"], q)
 
 
 if __name__ == "__main__":

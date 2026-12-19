@@ -116,7 +116,7 @@ class LoadTests(unittest.TestCase):
     def tearDown(self):
         bs.N_EXAMPLES = self.n_examples
 
-    def write_run(self, d, tamper=None):
+    def write_run(self, d, tamper=None, ensure_ascii=True):
         exs = [example(1, list(range(len(PIECES)))[::-1]), example(2, bs.random_order(1, len(PIECES)))]
         states = dict(states=[dict(key=e["key"], idx=e["idx"], n=e["n"], reason=e["reason"], pre=[0], post=[1],
                                    shard=0) for e in exs], levels=list(bs.PILOT_LEVELS))
@@ -132,16 +132,24 @@ class LoadTests(unittest.TestCase):
         if tamper:
             tamper(states, lines)
         (d / "states.json").write_text(json.dumps(states), encoding="utf-8")
-        (d / "snapshots.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines), encoding="utf-8")
+        (d / "snapshots.jsonl").write_text(
+            "".join(json.dumps(x, ensure_ascii=ensure_ascii) + "\n" for x in lines), encoding="utf-8")
 
-    def load(self, tamper=None):
+    def load(self, tamper=None, ensure_ascii=True):
         with tempfile.TemporaryDirectory() as t:
-            self.write_run(Path(t), tamper)
+            self.write_run(Path(t), tamper, ensure_ascii=ensure_ascii)
             return bs.load_examples(Path(t), decode)
 
     def test_loads_consistent_run(self):
         exs, _ = self.load()
         self.assertEqual([e["key"] for e in exs], ["i1", "i2"])
+
+    def test_loads_unicode_line_separators(self):
+        q = "Line 1.\u2028Line 2.\u2029Line 3.\u0085"
+        def add_sep(states, lines):
+            lines[0]["question"] = q
+        exs, _ = self.load(add_sep, ensure_ascii=False)
+        self.assertEqual(exs[0]["question"], q)
 
     def test_rejects_changed_states(self):
         def tamper(states, lines):

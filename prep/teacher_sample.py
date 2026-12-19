@@ -219,8 +219,10 @@ def select(root, run):
     missing = [k for k in range(n_chunks) if not chunk_path(run, k).exists()]
     if missing:
         raise SystemExit(f"chunks {missing} missing; run generate first")
-    questions = [json.loads(line) for k in range(n_chunks)
-                 for line in chunk_path(run, k).read_text(encoding="utf-8").splitlines() if line.strip()]
+    questions = []
+    for k in range(n_chunks):
+        with open(chunk_path(run, k), encoding="utf-8") as f:
+            questions.extend(json.loads(line) for line in f if line.strip())
     if sorted(q["idx"] for q in questions) != list(range(N_TRAIN)):
         raise ValueError("chunks do not cover the train split exactly once")
     from transformers import AutoTokenizer

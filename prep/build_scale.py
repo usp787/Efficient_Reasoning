@@ -98,6 +98,12 @@ def example_rows(ex, count, stats_fn, problems_fn):
     return rows
 
 
+def read_lines(path):
+    """Lines of a UTF-8 file, keeping line endings and not splitting on Unicode line separators."""
+    with open(path, encoding="utf-8") as f:
+        return list(f)
+
+
 def line(row):
     return json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n"  # build_snapshots.outputs' format
 
@@ -135,11 +141,11 @@ def main(root, out):
     import transformers
     from transformers import AutoTokenizer
     tdir, pdir = root / TEACHER, root / PILOT_DATA
-    pool = [json.loads(x) for x in (tdir / "pool.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    pool = [json.loads(x) for x in read_lines(tdir / "pool.jsonl") if x.strip()]
     pilot = json.loads((tdir / "select_summary.json").read_text())["pilot"]["idx"]
     if len(pilot) != PILOT or len(set(pilot)) != PILOT:
         raise ValueError("select_summary.json does not list 256 distinct pilot examples")
-    pilot_lines = {c: (pdir / f"{c}.jsonl").read_text(encoding="utf-8").splitlines(keepends=True) for c in CONDITIONS}
+    pilot_lines = {c: read_lines(pdir / f"{c}.jsonl") for c in CONDITIONS}
     mtok = AutoTokenizer.from_pretrained(root / MISTRAL)
     count = lambda text: len(mtok(text, add_special_tokens=False)["input_ids"])
     files, subsets, summary = build(pool, pilot, pilot_lines, count,

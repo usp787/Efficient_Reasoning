@@ -201,8 +201,8 @@ def compare(eval_dir, out, pairs, gate):
                  for p in sorted(eval_dir.glob("*.summary.json"))}
     correct = {}
     for label in summaries:
-        rows = [json.loads(line) for line in (eval_dir / f"{label}.jsonl").read_text(encoding="utf-8").splitlines()
-                if line.strip()]
+        with open(eval_dir / f"{label}.jsonl", encoding="utf-8") as f:
+            rows = [json.loads(line) for line in f if line.strip()]
         correct[label] = {r["idx"]: r["correct"] for r in rows}
     print(f"{'model':>16} {'acc':>6} {'parsed':>6} {'trunc':>5} {'rep':>4} {'lenient':>7} {'len>str':>7} "
           f"{'tokens':>6}")

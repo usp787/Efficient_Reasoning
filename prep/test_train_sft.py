@@ -59,16 +59,22 @@ class InputTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tok = toy_tokenizer()
 
-    def write(self, rows):
+    def write(self, rows, ensure_ascii=True):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
         p = Path(d.name) / "c.jsonl"
-        p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        p.write_text("".join(json.dumps(r, ensure_ascii=ensure_ascii) + "\n" for r in rows), encoding="utf-8")
         return p
 
     def test_rows_come_back_in_index_order(self):
         rows = [toy_row(self.tok, i, f"{i} + 2 = {i + 2}.\n\n{{\"answer\": \"{i + 2}\"}}") for i in (5, 1, 3)]
         self.assertEqual([r["idx"] for r in ts.load_rows(self.write(rows), n=3)], [1, 3, 5])
+
+    def test_load_rows_preserves_unicode_line_separators(self):
+        q = "Part 1.\u2028Part 2.\u2029Part 3.\u0085"
+        row = dict(toy_row(self.tok, 899, '{"answer": "12"}'), question=q)
+        loaded = ts.load_rows(self.write([row], ensure_ascii=False), n=1)
+        self.assertEqual(loaded[0]["question"], q)
 
     def test_rejections(self):
         good = [toy_row(self.tok, i, '{"answer": "1"}') for i in range(3)]
