@@ -1,7 +1,7 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status on 16 December 2026 (ET)** — Setup, data checks, GPU smoke tests, a pruning-parity check, a [pruning speed benchmark](#pruning-speed-benchmark), [teacher sampling and an end-to-end pruning calibration](#teacher-sampling-and-pruning-calibration) are done. The accepted pool has 6,659 examples against the paper's 6,650. Exact greedy pruning costs about 80 H200-seconds per example to 70% retention, close to the paper's per-example cost. [Pilot pruning](#pilot-pruning-jobs) of 256 examples was submitted at 15:36 ET as two sequential jobs. Student accuracy remains unreported.
+**Status on 19 December 2026 (ET)** — All 256 pilot pruning paths are complete. Full-reasoning SFT on 1,024 training examples reached **54.0% accuracy on the 500-question dev set**, up from 41.8% for untouched Mistral. The 6,659-example run [slowed down on d4053](#first-observed-sustained-gpu-downclocking) and timed out. [Stage A closeout and Stage B_1](#stage-a-closeout-and-stage-b_1) have been submitted for the first 70% retention comparison.
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
@@ -21,8 +21,46 @@ Once the published panel is reproduced, the plan extends the same pruning paths 
 | Pruning speed, single steps | Done ([job 12653874](#pruning-speed-benchmark)): a shared-prefix PyTorch BF16 scorer is 2.44 times faster than vLLM, with no clear-cut FP32 disagreement and identical scores on repeat |
 | Pruning speed, complete paths | Done ([job 12662211](#calibration-result)): 78,600 logical tokens per second end to end; about 80 s per example to 70% and 128 s to 10% |
 | Main teacher sampling | Done ([job 12662212](#teacher-sampling-and-pruning-calibration)): 6,659 accepted examples, against 6,650 in the paper |
-| Pilot pruning, 256 examples to one kept token | [Jobs 12665155 and 12665156](#pilot-pruning-jobs) submitted, to run one after the other |
-| Pruning at scale, student training, evaluation | Not started |
+| Pilot pruning, 256 examples to one kept token | [Jobs 12665155 and 12665156](#pilot-pruning-jobs) completed all 256 paths in 9.03 H200-hours of scoring. Job 12709525 built the Mistral snapshots and random controls. |
+| Full-reasoning SFT, seed 0 | On 500 dev questions, epoch 5 reached 42.4% at 256 examples, 54.0% at 1,024, 58.2% at 2,048 and 62.8% at 4,096. Untouched Mistral scored 41.8%. |
+| Full-reasoning SFT, 6,659 examples | [First observed sustained GPU downclocking](#first-observed-sustained-gpu-downclocking) on d4053. Training stopped after update 998 of 1,190 with four complete checkpoints. |
+| Stage A closeout and Stage B_1 | [11 jobs submitted](#stage-a-closeout-and-stage-b_1) on 19 December. All eight GPU jobs exclude d4053. |
+
+### First observed sustained GPU downclocking
+
+**19 December 2026, 16:17:12–19:21:12 ET · Explorer `gpu` · job `12728815` · d4053 · one H200.** This was the project's first sustained drop in GPU clock speed confirmed by telemetry. Earlier slow runs lacked the measurements needed to establish a cause. The preceding 6,659-example job `12715723` on d4052 failed while reading JSONL. Commit `540da89` fixed the Unicode line-separator handling, and `12728815` loaded all 6,659 examples.
+
+| Full-reasoning training metric | 4,096 examples · d4054 · `12715722` | 6,659 examples · d4053 · `12728815` |
+|---|---:|---:|
+| Median SM clock | 1,980 MHz | **360 MHz** |
+| Median power draw | 627 W | 232 W |
+| Median GPU utilization | 98% | 100% |
+| Busy samples at or below 450 MHz | 0 / 265 | 1,019 / 1,050 |
+| Median time per optimizer update | 3.88 s | 10.79 s |
+| Training tokens per second | 2,841 | 1,021 |
+
+The GPU statistics use 10-second samples during training with utilization at least 90% and memory use at least 100,000 MiB. Throughput divides total input tokens by summed update time. Both jobs used the same training recipe. The raw measurements are in `~/efficient_reasoning/manifests/scale_<job_id>/{gpu.csv,train_log.jsonl}` on Explorer.
+
+**Why the run stopped.** The [training wrapper](prep/scale_sft.slurm) reached its 10,888-second training timeout. Slurm recorded `FAILED`, `ExitCode=124:0`, `Reason=ReqNodeNotAvail` and elapsed time 03:04:00 against a four-hour allocation. The job had acquired the GPU and trained for hours. The same reason also appears on the completed reference job. The last logged update was 998. The last saved model was epoch 4 at update 952 under `/scratch/zha.j/efficient_reasoning/sft_runs/scale_v1/train/full_n6659_s0.partial/`. The BF16 checkpoints support evaluation. They lack the optimizer state for exact continuation.
+
+**Cause remains open.** The log lacks temperature, enforced power limit and throttle flags. It cannot establish a link to MGHPCC cooling or a permanent fault on d4053. On 19 December the [NEU RC status page](https://rc.northeastern.edu/status-updates/) described Explorer as fully operational. We found no explicit resolution notice for this cooling issue. The [temporary operating rules](AGENTS.md) remain in effect.
+
+### Stage A closeout and Stage B_1
+
+Slurm recorded the [batch](prep/submit_stage_b1.py) at **20:36:30–20:36:32 ET on 19 December 2026** (`sacct Submit`). The login node's submission log in `~/efficient_reasoning/submit_20261219_b1_c74f56d0/submitted.tsv` reads 20:38:05–20:38:07 ET. CPU preflight started on c0659 at 20:37:06 ET by the compute node's clock. All 12 weight shards from epochs 1–4 were hard-linked into `old6659/` for evaluation. The ten downstream jobs initially waited for `Dependency`.
+
+Slurm confirmed `Requeue=0` for every job and `ExcNodeList=d4053` for all GPU jobs. The [new wrapper](prep/stage_b1.slurm) uses the allocation end time and samples GPU clocks, temperature, enforced power limit and throttle flags every five seconds.
+
+| Slurm job | Partition | Work after successful prerequisites |
+|---|---|---|
+| `12735355` | short | [Preflight](prep/stage_b1_preflight.slurm), protect the four existing checkpoints, verify inputs and reproduce the pilot cuts |
+| `12735356` | gpu-short | Evaluate epochs 1–4 of the interrupted run and train the 1,024-example answer-only control |
+| `12735357`–`12735360` | gpu | [Prune 768 additional traces](prep/stage_b1.py) in four shards, reuse 256 pilot paths and score surprisal on all 1,024 |
+| `12735361` | short | Merge the shards and verify the three datasets in both tokenizer environments |
+| `12735362`, `12735363`, `12735364` | gpu-short | Train and evaluate Greedy JOINT, uniform random and surprisal, respectively |
+| `12735365` | short | [Compare paired dev predictions](prep/stage_b1_compare.py) and report retained reasoning gain |
+
+Stage B_1 starts only if the 1,024-example full student beats both answer-only and untouched Mistral with paired 95% intervals above zero. This scaled comparison targets 70% of **Mistral reasoning tokens** and matches the controls to the realized greedy length. It uses seed 0, 183 updates and epoch 5 for the main comparison. The 1,319 test questions remain sealed. Outputs go to `/scratch/zha.j/efficient_reasoning/stage_b1_12735355/`.
 
 ### Pruning speed benchmark
 
@@ -161,7 +199,7 @@ Submitted at **15:36:57 ET on 16 December** from `~/efficient_reasoning/submit_2
 - **Resume rule.** Each job first rescores three windows of calibration path q62 in a fresh process and requires the logged top three, bit for bit. A partial path from an earlier job is resumed only if that check passed and the path's last logged step rescores identically. Otherwise it is set aside and the example starts over.
 - **Fixed scorer and inputs.** The first job records hashes of the scorer files, and later jobs refuse to run if they differ. The teacher pool and calibration files are checked against fixed hashes.
 - **Leftovers.** Shard 1's job finishes its own examples, then anything shard 0 left unfinished, if time remains. If shard 0's job fails, Slurm cancels shard 1's job, and nothing is resubmitted automatically.
-- **Outputs.** Everything goes in `/scratch/zha.j/efficient_reasoning/pilot_prune/pilot256_joint/`: `paths/` holds one record per example, `snapshots.jsonl` the 2,304 snapshots (nine levels for each of 256 examples, decoded with the pruner tokenizer, answer text unchanged), and `jobs/<job id>/summary.json` the time to each level against the prediction. Each job copies its results to `~/efficient_reasoning/manifests/pilot_prune_<job id>/`. Matching retention in Mistral tokens and building the random-deletion controls come next, from the snapshots.
+- **Outputs.** Everything goes in `/scratch/zha.j/efficient_reasoning/pilot_prune/pilot256_joint/`: `paths/` holds one record per example, `snapshots.jsonl` the 2,304 snapshots (nine levels for each of 256 examples, decoded with the pruner tokenizer, answer text unchanged), and `jobs/<job id>/summary.json` the time to each level against the prediction. Each job copies its results to `~/efficient_reasoning/manifests/pilot_prune_<job id>/`. Job `12709525` used the completed paths to build the Mistral-matched greedy and random conditions.
 
 ### Pinned inputs
 
@@ -200,10 +238,10 @@ The full file-level manifest is [prep/manifests/assets.json](prep/manifests/asse
 - 8 of the authors' 100 published "train" demonstration traces are dev-split questions, and 3 contain Unicode replacement characters. Use them for analysis only, never as training data.
 - Before any training run, assert the boundary checks in [prep/chat_format.py](prep/chat_format.py) on the materialized SFT data. Mistral has no pad token.
 - Launch Axolotl with the training environment first on `PATH` and `--launcher python` (see [prep/setup_envs.slurm](prep/setup_envs.slurm)). Otherwise the container's own Accelerate is used.
-- Axolotl 0.21.1's `bf16: true` loads the weights in bf16, with no fp32 master copy. The training config must use a route that keeps fp32 master weights; which one is still to be settled.
+- The [student training script](prep/train_sft.py) uses plain PyTorch with FP32 master weights and BF16 autocast in the pinned Axolotl environment. It preserves interrupted runs in their `.partial` directories.
 - **Pruning cost is measured and close to the paper's.** [Job 12662211](#calibration-result) pruned 12 published traces end to end at 78,600 logical tokens per second. On the accepted pool that is about 80 s per example to 70% and 128 s to 10%: 5.6 and 9.0 H200-hours for the 256-example pilot, 148 and 237 for the full pool. The earlier estimate of about 1,170 H200-hours for the full pool to 70% came from the slow vLLM parity run.
 - Also set `MSLK_PYTHON_ONLY=1` for the training environment. The only CUDA 12 build of mslk, which xformers pulls in, was compiled for an older torch. Its native library does not load with torch 2.14.1, which breaks torchao, peft and every model load in transformers. The switch skips that library; the kernels it holds (float8, nvfp4, Blackwell attention) are not used by BF16 training.
-- Compute runs on Northeastern's Explorer cluster, which is under an MGHPCC cooling-related capacity reduction. The temporary rules in [AGENTS.md](AGENTS.md) apply until Research Computing announces that the issue is resolved.
+- Explorer jobs follow the [temporary capacity rules](AGENTS.md). See the [19 December incident](#first-observed-sustained-gpu-downclocking) for the latest status check.
 
 ## Layout
 

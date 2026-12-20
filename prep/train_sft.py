@@ -24,8 +24,8 @@ chat_format.boundary_problems and reproduce the supervised token count the snaps
 Checkpoints. Training writes a checkpoint after each update at which the sequences seen first reach a whole number
 of epochs (updates 10, 19, 28, 37 and 46 here). The weights are cast to bf16 and written in the base model's Hugging
 Face layout, with the same tensor names, config and tokenizer files, ready for vLLM. All output goes to
-<out>.partial, which is renamed to <out> at the end. A finished <out> is skipped. A leftover <out>.partial from an
-interrupted run is deleted and training starts over: a run takes minutes, so there is no mid-run resume.
+<out>.partial, which is renamed to <out> at the end. A finished <out> is skipped. Refuse to overwrite an
+interrupted run: the BF16 checkpoints can be evaluated, but do not contain the FP32 optimizer state.
 
 usage: python -I train_sft.py <root> <condition .jsonl> <out dir> [--seed S] [--examples N]
 """
@@ -193,8 +193,7 @@ def main(argv=None):
     if out.exists():
         raise SystemExit(f"{out} exists without train_summary.json; check it by hand")
     if partial.exists():
-        print(f"REMOVING leftover {partial} from an interrupted run", flush=True)
-        shutil.rmtree(partial)
+        raise SystemExit(f"preserving interrupted run {partial}; use a fresh output path for a new training run")
 
     import torch
     import transformers

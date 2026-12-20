@@ -254,6 +254,15 @@ class UpdateTests(unittest.TestCase):
 
 
 class SaveTests(unittest.TestCase):
+    def test_interrupted_output_is_preserved(self):
+        with tempfile.TemporaryDirectory() as d:
+            ckpt = Path(d) / "run.partial" / "ckpt_e4"
+            ckpt.mkdir(parents=True)
+            (ckpt / "weights").write_bytes(b"saved")
+            with self.assertRaisesRegex(SystemExit, "preserving interrupted"):
+                ts.main([d, "unused.jsonl", str(Path(d) / "run")])
+            self.assertEqual((ckpt / "weights").read_bytes(), b"saved")
+
     def make_base(self, model, d, extra_name=None):
         base = Path(d) / "base"
         model.save_pretrained(base)

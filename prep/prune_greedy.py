@@ -60,10 +60,11 @@ def step(model, ex, path, tile=32):
     return s, scores, r["winner"], r["margin"]
 
 
-def run(model, ex, rec, *, deadline=math.inf, save_to=None, save_every=30.0, tile=32):
+def run(model, ex, rec, *, deadline=math.inf, save_to=None, save_every=30.0, tile=32, reached=None):
     """Extend rec["path"] toward rec["n_del"]. Returns True when complete, False if the deadline came first.
 
     Timing per step covers candidate construction, scoring and ranking, as in the benchmark.
+    An optional predicate on the deletion path can shorten the run at the first exact student-length match.
     """
     if rec["key"] != ex["key"] or rec["n"] != len(ex["reason"]):
         raise ValueError(f"record does not belong to {ex['key']}")
@@ -77,6 +78,8 @@ def run(model, ex, rec, *, deadline=math.inf, save_to=None, save_every=30.0, til
         rec["top"].append(top(s, scores))
         rec["seconds"].append(seconds)
         rec["logical_tokens"].append(logical_tokens(s))
+        if reached is not None and reached(rec["path"]):
+            rec["n_del"] = len(rec["path"])
         if save_to is not None and time.monotonic() - last >= save_every:
             save(save_to, rec)
             last = time.monotonic()

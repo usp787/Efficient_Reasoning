@@ -82,8 +82,8 @@ def kept_ids(reason, order, m):
 
 
 def count_curve(reason, order, decode_many, count_many):
-    """Mistral reasoning length after m deletions, for m = 0..n."""
-    texts = decode_many([kept_ids(reason, order, m) for m in range(len(reason) + 1)])
+    """Mistral reasoning length for every prefix of the supplied deletion order."""
+    texts = decode_many([kept_ids(reason, order, m) for m in range(len(order) + 1)])
     return count_many(texts)
 
 
@@ -155,6 +155,27 @@ def render_stats(tok, question, reasoning, answer):
     return dict(supervised_tokens=supervised, straddle=straddle, trimmed_leading=lead > 0)
 
 
+def make_row(ex, cond, order, m, matched_to, expected, full_count, decode, count_many, stats_fn, problems_fn):
+    """Render and check a selected cut, shared by the pilot and the scaled conditions."""
+    fffd0 = ex["response_reason"].count("\ufffd")
+    reasoning = decode(kept_ids(ex["reason"], order, m))
+    if cond == "full" and reasoning != ex["response_reason"]:
+        raise ValueError(f"{ex['key']}: full reasoning does not round-trip")
+    count = count_many([reasoning])[0]
+    if expected is not None and count != expected:
+        raise ValueError(f"{ex['key']} {cond}: count {count} differs from the curve's {expected}")
+    target = reasoning + ex["response_answer"]
+    problems = problems_fn(ex["question"], target)
+    row = dict(key=ex["key"], idx=ex["idx"], condition=cond, question=ex["question"], gold=ex["gold"],
+               target=target, reasoning_chars=len(reasoning), qwen_deleted=m, qwen_kept=ex["n"] - m,
+               mistral_reasoning_tokens=count, mistral_full_tokens=full_count,
+               matched_to=matched_to, count_error=None if matched_to is None else count - matched_to,
+               new_replacement_chars=max(0, reasoning.count("\ufffd") - fffd0),
+               boundary_problems=problems)
+    row.update(stats_fn(ex["question"], reasoning, ex["response_answer"]))
+    return row
+
+
 def build(examples, decode, decode_many, count_many, stats_fn, problems_fn):
     """Returns (rows by condition, per-example selection records)."""
     rows = {c: [] for c in CONDITIONS}
@@ -162,7 +183,6 @@ def build(examples, decode, decode_many, count_many, stats_fn, problems_fn):
     for ex in examples:
         sel = select(ex, decode_many, count_many)
         full_count = sel["full_count"]
-        fffd0 = ex["response_reason"].count("\ufffd")
         # condition -> (order, deletions, count it is matched to, count the curve predicted)
         cuts = {"full": (ex["order"], 0, None, full_count), "answer": (ex["order"], ex["n"], None, None)}
         for p, lv in sel["levels"].items():
@@ -170,21 +190,7 @@ def build(examples, decode, decode_many, count_many, stats_fn, problems_fn):
             cuts[f"random_{p}"] = (sel["random_order"], lv["random_m"], lv["greedy_count"], lv["random_count"])
         for cond in CONDITIONS:
             order, m, matched_to, expected = cuts[cond]
-            reasoning = decode(kept_ids(ex["reason"], order, m))
-            if cond == "full" and reasoning != ex["response_reason"]:
-                raise ValueError(f"{ex['key']}: full reasoning does not round-trip")
-            count = count_many([reasoning])[0]
-            if expected is not None and count != expected:
-                raise ValueError(f"{ex['key']} {cond}: count {count} differs from the curve's {expected}")
-            target = reasoning + ex["response_answer"]
-            problems = problems_fn(ex["question"], target)
-            row = dict(key=ex["key"], idx=ex["idx"], condition=cond, question=ex["question"], gold=ex["gold"],
-                       target=target, reasoning_chars=len(reasoning), qwen_deleted=m, qwen_kept=ex["n"] - m,
-                       mistral_reasoning_tokens=count, mistral_full_tokens=full_count,
-                       matched_to=matched_to, count_error=None if matched_to is None else count - matched_to,
-                       new_replacement_chars=max(0, reasoning.count("\ufffd") - fffd0),
-                       boundary_problems=problems)
-            row.update(stats_fn(ex["question"], reasoning, ex["response_answer"]))
+            row = make_row(ex, cond, order, m, matched_to, expected, full_count, decode, count_many, stats_fn, problems_fn)
             rows[cond].append(row)
         selection.append(dict(key=ex["key"], idx=ex["idx"], shard=ex["shard"], n=ex["n"], full_count=full_count,
                               greedy_rises=sel["greedy_rises"], random_rises=sel["random_rises"],
