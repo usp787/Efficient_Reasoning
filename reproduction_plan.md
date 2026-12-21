@@ -8,7 +8,7 @@ First reproduce the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2
 
 **Scope.** Here 10% means retaining about one tenth of each rationale, keeping the same questions and final answers. Reducing the number of demonstrations is a separate experiment. The primary reproduction covers one published panel and a subset of baselines. The sparse sweep is an extension. No Explorer job, install, model download or training run was performed for this plan.
 
-> **Temporary Explorer rule.** Until Northeastern explicitly announces that the MGHPCC cooling-related capacity issue is resolved, stop affected execution and report any compute-capacity failure. Include the job ID if available, time, partition, exact scheduler reason and last durable output. No automatic retries, requeueing, partition changes or fallback jobs. A pending job is not a failed job. Leave it in place and report a capacity hold as pending. An available node does not establish recovery. Check [NEU Research Computing updates](https://rc.northeastern.edu/status-updates/) or an official NEU notice. I could not verify a restoration notice.
+> **Explorer submissions.** Follow [AGENTS.md](AGENTS.md). Submit authorized jobs normally while official confirmation of MGHPCC cooling recovery remains outstanding. Leave pending jobs queued. Stop and report failures without automatic retries, requeueing, partition changes or fallback jobs.
 
 ## 1. A first check using released data
 

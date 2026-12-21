@@ -1,7 +1,7 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status on 19 December 2026 (ET)** — All 256 pilot pruning paths are complete. Full-reasoning SFT on 1,024 training examples reached **54.0% accuracy on the 500-question dev set**, up from 41.8% for untouched Mistral. The 6,659-example run [slowed down on d4053](#first-observed-sustained-gpu-downclocking) and timed out. [Stage A closeout and Stage B_1](#stage-a-closeout-and-stage-b_1) have been submitted for the first 70% retention comparison.
+**Status on 21 December 2026 (ET)** — [Stage B_1](#stage-a-closeout-and-stage-b_1) finished. With 1,024 training examples, greedy pruning at 70% retention reached **49.2% accuracy on the 500-question dev set**, compared with 54.0% for full reasoning and 26.8% for random deletion. Slurm accepted all six [Stage B_2](#stage-b_2) jobs for seven new students.
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
@@ -24,7 +24,8 @@ Once the published panel is reproduced, the plan extends the same pruning paths 
 | Pilot pruning, 256 examples to one kept token | [Jobs 12665155 and 12665156](#pilot-pruning-jobs) completed all 256 paths in 9.03 H200-hours of scoring. Job 12709525 built the Mistral snapshots and random controls. |
 | Full-reasoning SFT, seed 0 | On 500 dev questions, epoch 5 reached 42.4% at 256 examples, 54.0% at 1,024, 58.2% at 2,048 and 62.8% at 4,096. Untouched Mistral scored 41.8%. |
 | Full-reasoning SFT, 6,659 examples | [First observed sustained GPU downclocking](#first-observed-sustained-gpu-downclocking) on d4053. Training stopped after update 998 of 1,190 with four complete checkpoints. |
-| Stage A closeout and Stage B_1 | [11 jobs submitted](#stage-a-closeout-and-stage-b_1) on 19 December. All eight GPU jobs exclude d4053. |
+| Stage A closeout and Stage B_1 | [All 11 jobs completed](#stage-a-closeout-and-stage-b_1) by 04:38:52 ET on 21 December. |
+| Stage B_2 | [Jobs 12769593–12769598](#stage-b_2) submitted on 21 December after offline tests and input checks passed on Explorer. |
 
 ### First observed sustained GPU downclocking
 
@@ -61,6 +62,33 @@ Slurm confirmed `Requeue=0` for every job and `ExcNodeList=d4053` for all GPU jo
 | `12735365` | short | [Compare paired dev predictions](prep/stage_b1_compare.py) and report retained reasoning gain |
 
 Stage B_1 starts only if the 1,024-example full student beats both answer-only and untouched Mistral with paired 95% intervals above zero. This scaled comparison targets 70% of **Mistral reasoning tokens** and matches the controls to the realized greedy length. It uses seed 0, 183 updates and epoch 5 for the main comparison. The 1,319 test questions remain sealed. Outputs go to `/scratch/zha.j/efficient_reasoning/stage_b1_12735355/`.
+
+The Stage A gate passed. Full reasoning scored 54.0%, answer-only 4.4% and untouched Mistral 41.8%. The interrupted 6,659-example run reached 63.8% at epoch 4. Job `12735365` wrote the paired results to `stage_b1.json` in the run directory above.
+
+| 70% condition | Pooled Mistral retention | Epoch 5 dev accuracy | Best dev accuracy (epoch) | Mean generated tokens at epoch 5 |
+|---|---:|---:|---:|---:|
+| Greedy JOINT | 69.87% | 49.2% | 49.2% (5) | 236.9 |
+| Uniform random | 69.90% | 26.8% | 39.6% (2) | 241.9 |
+| Surprisal | 69.90% | 6.0% | 8.8% (1) | 213.0 |
+
+At epoch 5, greedy beat random by 22.4 percentage points (paired 95% interval 17.6 to 27.2) and trailed full reasoning by 4.8 points (0.2 to 9.4). These intervals resample dev questions within seed 0. Choosing each model's best dev epoch reduces the observed greedy advantage over random to 9.6 points on the same dev set.
+
+### Stage B_2
+
+The [builder](prep/stage_b2.py) reuses the 1,024 B_1 paths and teacher scores. It must reproduce all three 70% datasets row by row and produce byte-identical new datasets in both tokenizer environments. Each method uses one nested deletion order per trace. Uniform random and surprisal target the realized Mistral reasoning length of greedy at each level.
+
+| Slurm job | Partition | Work |
+|---|---|---|
+| `12769593` | short | Verify [pinned inputs](prep/check_b2_inputs.sh), replay B_1 and build seven datasets |
+| `12769594`, `12769595`, `12769596` | gpu-short | Greedy, random and surprisal, respectively. Each job trains independent 80% and 90% students in sequence on one H200 |
+| `12769597` | gpu-short | Train the number-protected random control at 70% |
+| `12769598` | short | Check all 61 dev prediction files, then report paired accuracy differences and retained gain in `stage_b2.json` |
+
+The additional control skips Qwen tokens containing ASCII digits in the B_1 random deletion order. It preserves the digit sequence of each rationale and matches greedy's realized 70% length as closely as possible. Decimal points, signs and separators can still disappear. Compare this control with random and greedy at 70% to estimate how much digit protection helps.
+
+Every student starts from the original Mistral weights with the B_1 training order, seed 0 and 183 updates. Epoch 5 remains primary. The best of five epochs is descriptive, with ties going to the earliest epoch. Only the 500 dev questions are used. The [submission script](prep/submit_stage_b2.py) requires successful prerequisites and disables requeueing. The [job wrapper](prep/stage_b2.slurm) stores outputs under `/scratch/zha.j/efficient_reasoning/stage_b2_12769593/`. All GPU jobs exclude d4053.
+
+Slurm recorded submission at 12:29:58–12:29:59 ET on 21 December 2026. The verified bundle and `submitted.tsv` are in `~/efficient_reasoning/submit_20261221_b2_655f62d5/` on Explorer. Slurm confirmed all six jobs have `Requeue=0` and all four GPU jobs have `ExcNodeList=d4053`.
 
 ### Pruning speed benchmark
 
