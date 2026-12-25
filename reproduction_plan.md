@@ -113,6 +113,24 @@ Use paired bootstrap resampling over questions, including all conditions for eac
 
 **Optional comparison.** At equal total rationale-token budget, train on full explanations for a random subset of questions and answer-only targets for the rest. Compare against short explanations on every question. This tests whether distributing supervision across more problems matters.
 
+### Frozen B_3 and C screening protocol, 22 December 2026
+
+Use the same 1,024 examples, Qwen teacher responses, Mistral initialization, order, seed 0 and 183 updates as B_1 and B_2. Each condition starts from the original weights. Compare epoch 5 on the same 500 dev questions. Report the best of five epochs separately, breaking ties in favor of the earliest. The 1,319 test questions stay sealed. The [implementation](prep/stage_b3_c.py) and [job graph](prep/submit_stage_b3_c.py) use independent B_3 and C directories.
+
+**B_3 asks how much of the 70% gap persists after controlling digit retention.** B_2's digit-protected random control gained 17.4 points over uniform random and trailed greedy by 5.0 points at epoch 5. The gap to greedy was only 2.0 points when selecting each model's best dev epoch. These single-seed comparisons motivate three new controls.
+
+| Condition | Deletion rule | Main comparisons |
+|---|---|---|
+| `math_random_70` | Follow B_1's random order, skipping Qwen tokens whose individual decoding contains ASCII digits or any of `+-*/=%^×÷−` | Digit-only protection, greedy |
+| `number_surprisal_70` | Skip digit-bearing tokens in the fixed B_1 surprisal order | Original surprisal, digit-protected random |
+| `matched_random_70` | Remove digits in the seeded random order to match greedy's per-example ASCII digit count, then remove non-digit tokens in that order | Greedy, uniform random, digit-protected random |
+
+All three controls match the realized Mistral reasoning length of greedy for each example as closely as the constrained order allows. Save count errors and verify the digit constraints. Digit counts do not identify which numbers survive. Decimal points and separators remain vulnerable. The operator rule applies to individually decoded tokens and may miss a symbol split across tokens. Treat differences as comparisons of deletion policies. They do not isolate a causal fraction of greedy's advantage.
+
+**C screens for a loss of reasoning benefit.** Reuse 256 complete pilot orders and 96 complete B_1 orders. Extend the other 672 from their saved prefixes in four balanced H200 shards. Stop scoring at one remaining token and append the forced last index for snapshot selection. Verify the old prefixes and reproduce the 70% greedy and random datasets row by row. Use nested 50%, 30% and 10% cuts for both methods, holding answers fixed. Match student lengths as in Section 3. Reserve the 20% and 5% points and any other refinements for follow-up after reviewing the coarse curve.
+
+Report greedy minus random, adjacent retention drops within each method, differences from the three anchors and retained gain. Use 10,000 paired bootstrap draws over questions. Intervals are pointwise within seed 0. Apply the decision rule above only when spacing and neighboring slopes allow it. A 20-point interval can identify where to sample next but cannot establish a cliff. Inspect parse failures, truncations, lengths and repeat flags before selecting confirmation points. Additional seeds and the loss-masking study are separate runs.
+
 ## 5. Schedule and cost controls
 
 The first GPU allocation should answer a feasibility question. [Appendix B.5](https://aclanthology.org/2026.acl-long.1419.pdf#page=16) reports about 20 hours on eight H100s to prune 8,000 GSM8K samples from 100% to 70% retention. That is **160 H100 GPU-hours for pruning alone**. A proportional estimate for 256 similarly distributed examples is 5.12 H100 GPU-hours. It is not an H200 benchmark. Extra student training, longer prompts and the sparse sweep are additional costs.
