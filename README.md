@@ -1,7 +1,7 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status on 22 December 2026 (ET)** — [Stage B_2](#stage-b_2) finished. At 70% retention, greedy reached **49.2% dev accuracy**, digit-protected random 44.2% and uniform random 26.8%. Slurm accepted 13 jobs for [B_3 and C](#stage-b_3-and-c), covering nine new students.
+**Status on 25 December 2026 (ET)** — [B_3 and C results](prep/results/stage_b3_c.md) are in. At 70% retention, greedy scored **49.2%** on dev, compared with **45.4%** for random deletion protecting digits and operators. At 50%, 30% and 10% retention, greedy scored **36.8%, 21.6% and 6.2%**. The spacing leaves the shape of the decline unresolved.
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
@@ -26,7 +26,7 @@ Once the published panel is reproduced, the plan extends the same pruning paths 
 | Full-reasoning SFT, 6,659 examples | [First observed sustained GPU downclocking](#first-observed-sustained-gpu-downclocking) on d4053. Training stopped after update 998 of 1,190 with four complete checkpoints. |
 | Stage A closeout and Stage B_1 | [All 11 jobs completed](#stage-a-closeout-and-stage-b_1) by 04:38:52 ET on 21 December. |
 | Stage B_2 | [All six jobs completed](#stage-b_2) by 23:01:46 ET on 21 December. |
-| Stage B_3 and C | [Jobs 12819248–12819260](#stage-b_3-and-c) submitted on 22 December. |
+| Stage B_3 and C | [All 13 jobs completed](#stage-b_3-and-c) by 04:34:34 ET on 25 December. |
 
 ### First observed sustained GPU downclocking
 
@@ -116,7 +116,9 @@ The [protocol](reproduction_plan.md#frozen-b_3-and-c-screening-protocol-22-decem
 | `12819257–12819259` | gpu-short | Train greedy and random pairs at 50%, 30% and 10%, respectively |
 | `12819260` | short | Compare 91 dev prediction files for C |
 
-Slurm recorded submission at 13:44:59–13:45:01 ET on 22 December. At 13:45:18 ET both initial jobs were pending for `Priority` and the other 11 for `Dependency`. All 13 had `Requeue=0` and all eight GPU allocations excluded d4053. The Explorer submission ledger is `~/efficient_reasoning/submit_20261222_b3c_bdc8682b/submitted.tsv`. Under `/scratch/zha.j/efficient_reasoning/`, the expected reports are `stage_b3_12819248/stage_b3.json` and `stage_c_12819251/stage_c.json`. Check Slurm and the corresponding `logs/er_*_<job_id>.out` before interpreting any partial output.
+Slurm recorded submission at 13:44:59–13:45:01 ET on 22 December. All 13 had `Requeue=0` and all eight GPU allocations excluded d4053. The Explorer submission ledger is `~/efficient_reasoning/submit_20261222_b3c_bdc8682b/submitted.tsv`. All jobs completed with exit code zero. Under `/scratch/zha.j/efficient_reasoning/`, the reports are `stage_b3_12819248/stage_b3.json` and `stage_c_12819251/stage_c.json`.
+
+The [results and training diagnostics](prep/results/stage_b3_c.md) cover nine new students. At 70%, greedy beat random deletion matched to its digit count by 8.4 percentage points (95% paired interval 3.8 to 13.0). Its lead over random deletion protecting digits and operators was less certain at 3.8 points (−1.2 to 8.6). At 10%, both methods in the sparse sweep scored close to answer-only training. These comparisons use epoch 5 and seed 0.
 
 ### Pruning speed benchmark
 
