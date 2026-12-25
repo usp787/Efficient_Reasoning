@@ -94,7 +94,27 @@ def encode(tok, row):
                          f"{row['supervised_tokens']}")
     if ids[0] != tok.bos_token_id or ids.count(tok.bos_token_id) != 1 or ids[-1] != tok.eos_token_id:
         raise ValueError(f"{row['key']}: expected one BOS at the start and EOS at the end")
-    return ids, [-100] * len(p) + ids[len(p):]
+    return ids, [-100] * len(p) + assistant_labels(ids[len(p):], row)
+
+
+def assistant_labels(ids, row):
+    """Stage D masks loss in the rendered assistant span without changing context."""
+    masked = row["condition"].startswith("masked_greedy_")
+    if masked != ("loss_positions" in row):
+        raise ValueError("loss mask and condition disagree")
+    if not masked:
+        return ids
+    pos = row["loss_positions"]
+    answer = row["answer_start"]
+    if (hashlib.sha256(json.dumps(ids).encode()).hexdigest() != row["assistant_sha256"]
+            or not 0 < answer < len(ids) - 1 or not pos or pos != sorted(set(pos))
+            or any(type(i) is not int or not 0 <= i < len(ids) for i in pos)
+            or not 0 <= pos[0] < answer or pos[-(len(ids)-answer):] != list(range(answer, len(ids)))):
+        raise ValueError("invalid loss mask, answer missing or assistant tokenization changed")
+    labels = [-100] * len(ids)
+    for i in pos:
+        labels[i] = ids[i]
+    return labels
 
 
 def update_plan(keys, epochs, batch, seed):

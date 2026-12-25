@@ -1,7 +1,7 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status on 25 December 2026 (ET)** — [B_3 and C results](prep/results/stage_b3_c.md) are in. At 70% retention, greedy scored **49.2%** on dev, compared with **45.4%** for random deletion protecting digits and operators. At 50%, 30% and 10% retention, greedy scored **36.8%, 21.6% and 6.2%**. The spacing leaves the shape of the decline unresolved.
+**Status on 25 December 2026 (ET)** — Slurm accepted [all five follow-up experiments](#stage-c-follow-up-and-stage-d). In [B_3 and C](prep/results/stage_b3_c.md), greedy scored **49.2%** at 70% retention, compared with **45.4%** for random deletion protecting digits and operators. At 50%, 30% and 10% retention, greedy scored **36.8%, 21.6% and 6.2%**. The spacing leaves the shape of the decline unresolved.
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
@@ -27,6 +27,7 @@ Once the published panel is reproduced, the plan extends the same pruning paths 
 | Stage A closeout and Stage B_1 | [All 11 jobs completed](#stage-a-closeout-and-stage-b_1) by 04:38:52 ET on 21 December. |
 | Stage B_2 | [All six jobs completed](#stage-b_2) by 23:01:46 ET on 21 December. |
 | Stage B_3 and C | [All 13 jobs completed](#stage-b_3-and-c) by 04:34:34 ET on 25 December. |
+| C follow-up and Stage D | [17 jobs submitted](#stage-c-follow-up-and-stage-d) on 25 December for 15 new students. |
 
 ### First observed sustained GPU downclocking
 
@@ -119,6 +120,29 @@ The [protocol](reproduction_plan.md#frozen-b_3-and-c-screening-protocol-22-decem
 Slurm recorded submission at 13:44:59–13:45:01 ET on 22 December. All 13 had `Requeue=0` and all eight GPU allocations excluded d4053. The Explorer submission ledger is `~/efficient_reasoning/submit_20261222_b3c_bdc8682b/submitted.tsv`. All jobs completed with exit code zero. Under `/scratch/zha.j/efficient_reasoning/`, the reports are `stage_b3_12819248/stage_b3.json` and `stage_c_12819251/stage_c.json`.
 
 The [results and training diagnostics](prep/results/stage_b3_c.md) cover nine new students. At 70%, greedy beat random deletion matched to its digit count by 8.4 percentage points (95% paired interval 3.8 to 13.0). Its lead over random deletion protecting digits and operators was less certain at 3.8 points (−1.2 to 8.6). At 10%, both methods in the sparse sweep scored close to answer-only training. These comparisons use epoch 5 and seed 0.
+
+### Stage C follow-up and Stage D
+
+The [protocol](reproduction_plan.md#frozen-c-follow-up-confirmation-and-stage-d-25-december-2026) fixes the dev comparisons and seed choices. [Submission](prep/submit_stage_c2.py) uses two independent starts. The seed-0 report can finish before fresh pruning. The final confirmation comparison also requires the seed-0 results.
+
+| Job IDs | Partition | Work |
+|---|---|---|
+| `12918960` | short | Completed the initial quota, tokenizer, 50% feasibility and pruning cost audit |
+| `12919117` | short | Verify pinned inputs, replay nine old conditions and build seven new ones in both environments |
+| `12919118` | gpu-short | Greedy and uniform random at 60%, then protected random at 50% |
+| `12919120` | gpu-short | Greedy and uniform random at 20%, then full-context masked loss at 70% and 50% |
+| `12919121` | short | Compare 131 dev prediction files for seed 0 |
+| `12919122` | short | Redraw eligible teacher responses for seeds 1 and 2 and assign unique new paths to eight shards |
+| `12919123–12919130` | gpu | Score the new JOINT paths on one H200 each |
+| `12919131` | short | Verify the eight shards and build four conditions per additional seed in both environments |
+| `12919132`, `12919133` | gpu-short | Train greedy and protected random at 70% and 50% for seeds 1 and 2 respectively |
+| `12919134` | short | Compare all three seeds using 60 dev prediction files |
+
+Slurm recorded the main submission at 12:33:51–12:33:53 ET on 25 December. The login node recorded 12:35:28–12:35:30 ET in `~/efficient_reasoning/submit_20261225_c2_046b3edb/submitted.tsv`. At 12:35:45 ET by the login clock the two initial jobs were pending for `Priority` and the remaining 15 for `Dependency`. All 17 had `Requeue=0`. All GPU jobs excluded d4053. The [wrapper](prep/stage_c2.slurm) records logs and progress under `/scratch/zha.j/efficient_reasoning/`. Expected reports are `stage_c2_12919117/stage_c2.json` and `stage_confirm_12919122/stage_confirm.json`.
+
+Both initial jobs passed 40 CPU tests on Explorer, including mask projection with the actual tokenizers. Job `12919122` completed at 12:35:30 ET by Slurm's clock. From 2,048 draws, 1,722 distinct traces require fresh pruning. Each shard has 215 or 216 traces.
+
+The preflight measured 23.76 H200-hours of scoring to 50% for 768 previous traces. Scaling by the sum of Qwen rationale lengths raised to 2.75 gives an estimate of 52.5 hours of fresh pruning (about 6.6 per shard) plus about 5 hours of training and dev evaluation. The requests cap GPU time at 72 hours in total. Queue time is separate. Scratch usage was 2.18 TiB of 50 TiB, with about 1 TiB expected for 75 new BF16 checkpoints.
 
 ### Pruning speed benchmark
 
