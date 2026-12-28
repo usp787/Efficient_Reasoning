@@ -1,0 +1,4 @@
+b7a915656d8930c8449c2c2551effc5926f25fa16cd6e5505842b1414b55c837  data/raw/greedy-token-pruner__gsm8k/data/train-00000-of-00001.parquet
+b2217a70a31fe7d0e646979b9d04b3a79283fb668296888b6d8f0d060d6a6097  data/raw/greedy-token-pruner__gsm8k/data/dev-00000-of-00001.parquet
+c45cd6e5fadd18830d396d1757a5fb1b8db5ae744457c1ea77495b8015de975c  data/raw/greedy-token-pruner__gsm8k/data/test-00000-of-00001.parquet
+e88c8f4a91a656fec20c77c09b2559174928bf9b851906631d9e8be09e1d3b6a  repos/greedy-token-pruner/code/sample_teacher.py

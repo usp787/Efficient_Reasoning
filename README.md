@@ -1,7 +1,7 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status on 28 December 2026 (ET)** — All five follow-up experiments are complete on dev. [Across three seeds](prep/results/stage_confirm.md), greedy led random pruning with protected digits and operators by 2.4 percentage points at 70% retention and 3.6 at 50%. At 50%, greedy also generated about 45 more tokens per answer. The 1,319-question test evaluation remains pending.
+**Status on 28 December 2026 (ET)** — All five follow-up experiments are complete on dev. [Across three seeds](prep/results/stage_confirm.md), greedy led random pruning with protected digits and operators by 2.4 percentage points at 70% retention and 3.6 at 50%. At 50%, greedy also generated about 45 more tokens per answer. Slurm accepted the [held-out GSM8K evaluation](#held-out-gsm8k-evaluation) for 17 conditions.
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
@@ -28,6 +28,7 @@ The scaled replication uses 1,024 training questions and extends the pruning pat
 | Stage B_2 | [All six jobs completed](#stage-b_2) by 23:01:46 ET on 21 December. |
 | Stage B_3 and C | [All 13 jobs completed](#stage-b_3-and-c) by 04:34:34 ET on 25 December. |
 | C follow-up and Stage D | All 15 students completed, including six in [recovery](#confirmation-recovery). See [midpoints and masking](prep/results/stage_c2.md) and [three-seed results and GPU costs](prep/results/stage_confirm.md). |
+| GSM8K test | [Four jobs submitted](#held-out-gsm8k-evaluation). CPU preflight passed for 1,319 questions and 17 fixed models. |
 
 ### First observed sustained GPU downclocking
 
@@ -161,6 +162,23 @@ The [submission program](prep/submit_confirm_recovery.py) was killed on the logi
 The [wrapper](prep/confirm_recovery.slurm) reads the original 1,722-path build and reuses the completed greedy 70% evaluations. It trains one student at a time on each H200, evaluates all five checkpoints from private node-local storage, and persists the epoch-5 weights, logs and all dev predictions. Each fit requests two hours and excludes d4053. Previous weights and partial runs remain intact.
 
 All four recovery jobs completed with exit code zero by 00:53:32 ET on 28 December. The three GPU allocations used 2.38 of the six requested H200-hours. The [final comparison](prep/results/stage_confirm.md) covers 60 dev prediction files. The Slurm report is `/scratch/zha.j/efficient_reasoning/stage_confirm_recovery_13037498/stage_confirm.json`.
+
+### Held-out GSM8K evaluation
+
+The [frozen protocol](reproduction_plan.md#frozen-gsm8k-test-protocol-28-december-2026) specifies two primary comparisons at 70% and 50% retention. The [runner](prep/gsm8k_final.py) pairs the same three fitted greedy and protected random students by question at each level. It uses the same inference and grading settings as dev. The test covers 22,423 model–question pairs with no additional training. The [submission script](prep/submit_gsm8k_final.sh) and [wrapper](prep/gsm8k_final.slurm) keep test predictions separate from earlier work.
+
+| Job | Partition | Task |
+|---|---|---|
+| `13056553` | short | Check tests, data splits, prompt lengths and checkpoint metadata |
+| `13056554` | gpu-short | Eight models covering the 70% pairs, seed-0 uniform and untouched Mistral |
+| `13056555` | gpu-short | Nine models covering the 50% pairs, seed-0 uniform, full and answer-only SFT |
+| `13056556` | short | Verify all predictions and compute paired intervals after both GPU jobs succeed |
+
+Slurm accepted the four jobs at 12:14:33–12:14:34 ET on 28 December 2026. All have `Requeue=0`. Both GPU jobs require a successful check, request one H200 for up to two hours each and exclude d4053. The submission ledger is `~/efficient_reasoning/submit_20261228_test_cc160e7d/submitted.tsv`. The SHA-256 of `bundle.sha256` is `b0881f81ab16ca18238675516c7e0bc1f64c779c2505eeac9cb6f6d07bedab8a`.
+
+Job `13056553` completed at 12:16:08 ET with exit code zero. All 16 CPU tests and the split checks passed. The inventory covered 17 models and all 1,319 test prompts. The longest prompt was 235 tokens.
+
+The run directory is `/scratch/zha.j/efficient_reasoning/gsm8k_test_v1/`. Each GPU job records completed models in `jobs/<job_id>/completed.txt`. The final report is written to `gsm8k_test.json`. The independent archive under `~/efficient_reasoning/manifests/gsm8k_test_v1/` receives compressed predictions after each model and the report after comparison.
 
 ### Pruning speed benchmark
 
