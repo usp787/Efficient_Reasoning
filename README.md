@@ -1,11 +1,11 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status on 27 December 2026 (ET)** — At 50% retention on dev, [greedy scored 36.8% and protected random scored 35.8%](prep/results/stage_c2.md). This single-seed difference remains uncertain. Slurm accepted [the six missing students and three-seed comparison](#confirmation-recovery).
+**Status on 28 December 2026 (ET)** — All five follow-up experiments are complete on dev. [Across three seeds](prep/results/stage_confirm.md), greedy led random pruning with protected digits and operators by 2.4 percentage points at 70% retention and 3.6 at 50%. At 50%, greedy also generated about 45 more tokens per answer. The 1,319-question test evaluation remains pending.
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
-Once the published panel is reproduced, the plan extends the same pruning paths below 70% retention. That asks whether the student loses the benefit of reasoning supervision gradually or abruptly. The protocol, controls and decision rules are in [reproduction_plan.md](reproduction_plan.md).
+The scaled replication uses 1,024 training questions and extends the pruning paths below 70% retention. The [sparse measurements](prep/results/stage_c2.md) show steep losses without establishing a discrete threshold. The protocol, controls and decision rules are in [reproduction_plan.md](reproduction_plan.md).
 
 ## Progress
 
@@ -27,7 +27,7 @@ Once the published panel is reproduced, the plan extends the same pruning paths 
 | Stage A closeout and Stage B_1 | [All 11 jobs completed](#stage-a-closeout-and-stage-b_1) by 04:38:52 ET on 21 December. |
 | Stage B_2 | [All six jobs completed](#stage-b_2) by 23:01:46 ET on 21 December. |
 | Stage B_3 and C | [All 13 jobs completed](#stage-b_3-and-c) by 04:34:34 ET on 25 December. |
-| C follow-up and Stage D | [Seed 0 complete](prep/results/stage_c2.md). The original run finished 9 of 15 students. [Confirmation recovery](#confirmation-recovery) submitted on 27 December. |
+| C follow-up and Stage D | All 15 students completed, including six in [recovery](#confirmation-recovery). See [midpoints and masking](prep/results/stage_c2.md) and [three-seed results and GPU costs](prep/results/stage_confirm.md). |
 
 ### First observed sustained GPU downclocking
 
@@ -158,7 +158,9 @@ Two fits reached the wrapper deadline while training protected random at 70%. Se
 
 The [submission program](prep/submit_confirm_recovery.py) was killed on the login node after Slurm accepted `13037703`. The trigger is unknown. The ledger and Slurm agreed that only that job had been submitted. With renewed authorization, the remaining three jobs were submitted directly with the same arguments. At 19:57:48 ET by the login clock the fits were pending for `Priority` and the comparison for `Dependency`. The ledger is `~/efficient_reasoning/submit_20261227_cr_59f635c5/submitted.tsv`. No automatic retries are enabled.
 
-The [wrapper](prep/confirm_recovery.slurm) reads the original 1,722-path build and reuses the completed greedy 70% evaluations. It trains one student at a time on each H200, evaluates all five checkpoints from private node-local storage, and persists the epoch-5 weights, logs and all dev predictions. Each fit requests two hours and excludes d4053. The combined cap is six H200-hours. Previous weights and partial runs remain intact. The expected report is `/scratch/zha.j/efficient_reasoning/stage_confirm_recovery_13037498/stage_confirm.json`.
+The [wrapper](prep/confirm_recovery.slurm) reads the original 1,722-path build and reuses the completed greedy 70% evaluations. It trains one student at a time on each H200, evaluates all five checkpoints from private node-local storage, and persists the epoch-5 weights, logs and all dev predictions. Each fit requests two hours and excludes d4053. Previous weights and partial runs remain intact.
+
+All four recovery jobs completed with exit code zero by 00:53:32 ET on 28 December. The three GPU allocations used 2.38 of the six requested H200-hours. The [final comparison](prep/results/stage_confirm.md) covers 60 dev prediction files. The Slurm report is `/scratch/zha.j/efficient_reasoning/stage_confirm_recovery_13037498/stage_confirm.json`.
 
 ### Pruning speed benchmark
 

@@ -2,6 +2,8 @@
 
 **Explorer · 27 December 2026 ET** · [Frozen design](../../reproduction_plan.md#frozen-c-follow-up-confirmation-and-stage-d-25-december-2026) · [Earlier B₃/C results](stage_b3_c.md) · [Job ledger](../../README.md#stage-c-follow-up-and-stage-d)
 
+> **28 December update.** The [three-seed comparison](stage_confirm.md) now includes the six missing students. The results and run history below describe the original batch.
+
 At 50% retention, protecting digits and operators lifted random deletion from **10.2% to 35.8%** on GSM8K dev. Greedy reached **36.8%**. The 1.0-point gap is too uncertain to establish either superiority or equivalence. Two more seeds completed greedy at 70% only. The paired confirmation remains open.
 
 ![Greedy and uniform accuracy across retention levels, with paired comparisons to protected random and full-context masking](stage_c2.svg)

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="530" viewBox="0 0 1240 530" role="img" aria-labelledby="title desc">
+<title id="title">Greedy pruning versus random pruning with protected digits and operators</title>
+<desc id="desc">All six dev accuracy differences favor greedy. Five pointwise intervals include zero. At 50% retention greedy students emit 199 tokens per answer on average versus 154 for protected random.</desc>
+<rect width="1240" height="530" fill="#fbfcfe"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32" y="43" font-size="25" fill="#122d44" font-weight="700" text-anchor="start">Accuracy difference by seed</text>
+<text x="32" y="73" font-size="17" fill="#476073" font-weight="400" text-anchor="start">Greedy minus protected random, percentage points</text>
+<text x="749" y="43" font-size="25" fill="#122d44" font-weight="700" text-anchor="start">Generated tokens per answer</text>
+<text x="749" y="73" font-size="17" fill="#476073" font-weight="400" text-anchor="start">Mean over three seeds on the same 500 questions</text>
+<path d="M712 26 L712 453" fill="none" stroke="#d6e1e9" stroke-width="1"/>
+<path d="M186 103 L186 418" fill="none" stroke="#d6e1e9" stroke-width="1"/>
+<text x="186" y="444" font-size="16" fill="#476073" font-weight="400" text-anchor="middle">−5</text>
+<path d="M316 103 L316 418" fill="none" stroke="#778e9c" stroke-width="1.7"/>
+<text x="316" y="444" font-size="16" fill="#476073" font-weight="400" text-anchor="middle">0</text>
+<path d="M446 103 L446 418" fill="none" stroke="#d6e1e9" stroke-width="1"/>
+<text x="446" y="444" font-size="16" fill="#476073" font-weight="400" text-anchor="middle">+5</text>
+<path d="M576 103 L576 418" fill="none" stroke="#d6e1e9" stroke-width="1"/>
+<text x="576" y="444" font-size="16" fill="#476073" font-weight="400" text-anchor="middle">+10</text>
+<path d="M32 260 L686 260" fill="none" stroke="#d6e1e9" stroke-width="1"/>
+<text x="32" y="130" font-size="18" fill="#122d44" font-weight="700" text-anchor="start">70% kept</text>
+<text x="32" y="157" font-size="16" fill="#476073" font-weight="400" text-anchor="start">Mean +2.4</text>
+<text x="166" y="136" font-size="16" fill="#476073" font-weight="400" text-anchor="end">S0</text>
+<path d="M284.8 130 L539.6 130" fill="none" stroke="#166391" stroke-width="2.5"/>
+<path d="M284.8 124 L284.8 136" fill="none" stroke="#166391" stroke-width="2"/>
+<path d="M539.6 124 L539.6 136" fill="none" stroke="#166391" stroke-width="2"/>
+<circle cx="414.8" cy="130" r="6" fill="#166391"/>
+<text x="680" y="136" font-size="17" fill="#122d44" font-weight="700" text-anchor="end">+3.8</text>
+<text x="166" y="181" font-size="16" fill="#476073" font-weight="400" text-anchor="end">S1</text>
+<path d="M264 175 L508.4 175" fill="none" stroke="#166391" stroke-width="2.5"/>
+<path d="M264 169 L264 181" fill="none" stroke="#166391" stroke-width="2"/>
+<path d="M508.4 169 L508.4 181" fill="none" stroke="#166391" stroke-width="2"/>
+<circle cx="383.6" cy="175" r="6" fill="#166391"/>
+<text x="680" y="181" font-size="17" fill="#122d44" font-weight="700" text-anchor="end">+2.6</text>
+<text x="166" y="226" font-size="16" fill="#476073" font-weight="400" text-anchor="end">S2</text>
+<path d="M217.2 220 L461.6 220" fill="none" stroke="#166391" stroke-width="2.5"/>
+<path d="M217.2 214 L217.2 226" fill="none" stroke="#166391" stroke-width="2"/>
+<path d="M461.6 214 L461.6 226" fill="none" stroke="#166391" stroke-width="2"/>
+<circle cx="336.8" cy="220" r="6" fill="#166391"/>
+<text x="680" y="226" font-size="17" fill="#122d44" font-weight="700" text-anchor="end">+0.8</text>
+<text x="749" y="130" font-size="18" fill="#122d44" font-weight="700" text-anchor="start">70% kept</text>
+<text x="749" y="167" font-size="16" fill="#122d44" font-weight="400" text-anchor="start">Greedy</text>
+<rect x="854" y="151" width="271.1" height="20" fill="#166391"/>
+<text x="1135" y="167" font-size="17" fill="#122d44" font-weight="700" text-anchor="start">233.7</text>
+<text x="749" y="206" font-size="16" fill="#122d44" font-weight="400" text-anchor="start">Protected</text>
+<rect x="854" y="190" width="270.8" height="20" fill="#a04126"/>
+<text x="1135" y="206" font-size="17" fill="#122d44" font-weight="700" text-anchor="start">233.4</text>
+<text x="32" y="292" font-size="18" fill="#122d44" font-weight="700" text-anchor="start">50% kept</text>
+<text x="32" y="319" font-size="16" fill="#476073" font-weight="400" text-anchor="start">Mean +3.6</text>
+<text x="166" y="298" font-size="16" fill="#476073" font-weight="400" text-anchor="end">S0</text>
+<path d="M222.4 292 L461.6 292" fill="none" stroke="#166391" stroke-width="2.5"/>
+<path d="M222.4 286 L222.4 298" fill="none" stroke="#166391" stroke-width="2"/>
+<path d="M461.6 286 L461.6 298" fill="none" stroke="#166391" stroke-width="2"/>
+<circle cx="342" cy="292" r="6" fill="#166391"/>
+<text x="680" y="298" font-size="17" fill="#122d44" font-weight="700" text-anchor="end">+1.0</text>
+<text x="166" y="343" font-size="16" fill="#476073" font-weight="400" text-anchor="end">S1</text>
+<path d="M316 337 L560.4 337" fill="none" stroke="#166391" stroke-width="2.5"/>
+<path d="M316 331 L316 343" fill="none" stroke="#166391" stroke-width="2"/>
+<path d="M560.4 331 L560.4 343" fill="none" stroke="#166391" stroke-width="2"/>
+<circle cx="440.8" cy="337" r="6" fill="#166391"/>
+<text x="680" y="343" font-size="17" fill="#122d44" font-weight="700" text-anchor="end">+4.8</text>
+<text x="166" y="388" font-size="16" fill="#476073" font-weight="400" text-anchor="end">S2</text>
+<path d="M321.2 382 L570.8 382" fill="none" stroke="#166391" stroke-width="2.5"/>
+<path d="M321.2 376 L321.2 388" fill="none" stroke="#166391" stroke-width="2"/>
+<path d="M570.8 376 L570.8 388" fill="none" stroke="#166391" stroke-width="2"/>
+<circle cx="446" cy="382" r="6" fill="#166391"/>
+<text x="680" y="388" font-size="17" fill="#122d44" font-weight="700" text-anchor="end">+5.0</text>
+<text x="749" y="292" font-size="18" fill="#122d44" font-weight="700" text-anchor="start">50% kept</text>
+<text x="749" y="329" font-size="16" fill="#122d44" font-weight="400" text-anchor="start">Greedy</text>
+<rect x="854" y="313" width="231.2" height="20" fill="#166391"/>
+<text x="1095" y="329" font-size="17" fill="#122d44" font-weight="700" text-anchor="start">199.3</text>
+<text x="749" y="368" font-size="16" fill="#122d44" font-weight="400" text-anchor="start">Protected</text>
+<rect x="854" y="352" width="179.2" height="20" fill="#a04126"/>
+<text x="1043" y="368" font-size="17" fill="#122d44" font-weight="700" text-anchor="start">154.4</text>
+<path d="M749 260 L1208 260" fill="none" stroke="#d6e1e9" stroke-width="1"/>
+<path d="M32 469 L1208 469" fill="none" stroke="#d6e1e9" stroke-width="1"/>
+<text x="32" y="503" font-size="16" fill="#476073" font-weight="400" text-anchor="start">GSM8K dev  ·  1,024 training questions  ·  Epoch 5  ·  Bars on the left show pointwise 95% paired bootstrap intervals within each seed.</text>
+</g>
+</svg>
