@@ -1,7 +1,7 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status on 25 December 2026 (ET)** — Slurm accepted [all five follow-up experiments](#stage-c-follow-up-and-stage-d). In [B_3 and C](prep/results/stage_b3_c.md), greedy scored **49.2%** at 70% retention, compared with **45.4%** for random deletion protecting digits and operators. At 50%, 30% and 10% retention, greedy scored **36.8%, 21.6% and 6.2%**. The spacing leaves the shape of the decline unresolved.
+**Status on 27 December 2026 (ET)** — At 50% retention on dev, [greedy scored 36.8% and protected random scored 35.8%](prep/results/stage_c2.md). This single-seed difference remains uncertain. Slurm accepted [the six missing students and three-seed comparison](#confirmation-recovery).
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
@@ -27,7 +27,7 @@ Once the published panel is reproduced, the plan extends the same pruning paths 
 | Stage A closeout and Stage B_1 | [All 11 jobs completed](#stage-a-closeout-and-stage-b_1) by 04:38:52 ET on 21 December. |
 | Stage B_2 | [All six jobs completed](#stage-b_2) by 23:01:46 ET on 21 December. |
 | Stage B_3 and C | [All 13 jobs completed](#stage-b_3-and-c) by 04:34:34 ET on 25 December. |
-| C follow-up and Stage D | [17 jobs submitted](#stage-c-follow-up-and-stage-d) on 25 December for 15 new students. |
+| C follow-up and Stage D | [Seed 0 complete](prep/results/stage_c2.md). The original run finished 9 of 15 students. [Confirmation recovery](#confirmation-recovery) submitted on 27 December. |
 
 ### First observed sustained GPU downclocking
 
@@ -143,6 +143,22 @@ Slurm recorded the main submission at 12:33:51–12:33:53 ET on 25 December. The
 Both initial jobs passed 40 CPU tests on Explorer, including mask projection with the actual tokenizers. Job `12919122` completed at 12:35:30 ET by Slurm's clock. From 2,048 draws, 1,722 distinct traces require fresh pruning. Each shard has 215 or 216 traces.
 
 The preflight measured 23.76 H200-hours of scoring to 50% for 768 previous traces. Scaling by the sum of Qwen rationale lengths raised to 2.75 gives an estimate of 52.5 hours of fresh pruning (about 6.6 per shard) plus about 5 hours of training and dev evaluation. The requests cap GPU time at 72 hours in total. Queue time is separate. Scratch usage was 2.18 TiB of 50 TiB, with about 1 TiB expected for 75 new BF16 checkpoints.
+
+### Confirmation recovery
+
+Two fits reached the wrapper deadline while training protected random at 70%. See the [results and failure log](prep/results/stage_c2.md#run-audit). The [storage audit](prep/check_confirm_storage.sh) verified the frozen inputs, plans and saved predictions. Personal scratch usage was 2.82 TiB of 50 TiB. The shared mount reported 95% space and 94% inode use. The cause of the slow saves remains unconfirmed.
+
+| Job | Partition | Work on 27 December 2026 ET |
+|---|---|---|
+| `13037498` | short | Storage and input audit completed at 19:50:41 with exit code zero |
+| `13037703` | gpu-short | Protected random at 70%, seeds 1 and 2 |
+| `13037728` | gpu-short | Greedy at 50%, seeds 1 and 2 |
+| `13037729` | gpu-short | Protected random at 50%, seeds 1 and 2 |
+| `13037731` | short | Compare 60 dev files after all three fits succeed |
+
+The [submission program](prep/submit_confirm_recovery.py) was killed on the login node after Slurm accepted `13037703`. The trigger is unknown. The ledger and Slurm agreed that only that job had been submitted. With renewed authorization, the remaining three jobs were submitted directly with the same arguments. At 19:57:48 ET by the login clock the fits were pending for `Priority` and the comparison for `Dependency`. The ledger is `~/efficient_reasoning/submit_20261227_cr_59f635c5/submitted.tsv`. No automatic retries are enabled.
+
+The [wrapper](prep/confirm_recovery.slurm) reads the original 1,722-path build and reuses the completed greedy 70% evaluations. It trains one student at a time on each H200, evaluates all five checkpoints from private node-local storage, and persists the epoch-5 weights, logs and all dev predictions. Each fit requests two hours and excludes d4053. The combined cap is six H200-hours. Previous weights and partial runs remain intact. The expected report is `/scratch/zha.j/efficient_reasoning/stage_confirm_recovery_13037498/stage_confirm.json`.
 
 ### Pruning speed benchmark
 
