@@ -2,6 +2,8 @@
 
 **GSM8K dev · 28 December 2026 ET** · [Protocol](../../reproduction_plan.md#frozen-c-follow-up-confirmation-and-stage-d-25-december-2026) · [Paired outcomes](stage_confirm_dev.csv) · [Job history](../../README.md#confirmation-recovery)
 
+> **29 December update.** The [held-out evaluation](gsm8k_test.md) is complete. The recommendations and status below describe the dev analysis before test evaluation.
+
 Greedy JOINT led the protected random control in all six seed-by-retention comparisons. The average lead was **2.4 percentage points at 70% retention** and **3.6 at 50%**. Five of the six individual 95% intervals include zero. At 50%, the greedy students also generated about **45 more tokens per answer**. Matching the length of training rationales left a substantial difference in inference length.
 
 ![Differences in accuracy with paired intervals for each seed, and mean output length for each policy](stage_confirm.svg)

@@ -6,6 +6,8 @@ If submission or execution fails, stop the affected workflow and report the issu
 
 Leave pending jobs in the queue and report them as pending with their scheduler reason. A resource wait is a normal queue state.
 
+For H200 requests on Explorer, prefer the `gpu` partition over `gpu-short` regardless of expected runtime, unless the user explicitly specifies another partition.
+
 Treat the cooling issue as unconfirmed until the [NEU Research Computing status page](https://rc.northeastern.edu/status-updates/) or an official Northeastern notice explicitly announces resolution. A partition showing as up or a general operational notice does not establish resolution.
 
 The experiment plan is in [reproduction_plan.md](reproduction_plan.md).

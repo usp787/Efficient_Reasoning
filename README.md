@@ -1,11 +1,13 @@
 # Efficient_Reasoning
 
 **A reproduction of greedy token pruning for reasoning distillation on GSM8K.**
-**Status on 28 December 2026 (ET)** — All five follow-up experiments are complete on dev. [Across three seeds](prep/results/stage_confirm.md), greedy led random pruning with protected digits and operators by 2.4 percentage points at 70% retention and 3.6 at 50%. At 50%, greedy also generated about 45 more tokens per answer. Slurm accepted the [held-out GSM8K evaluation](#held-out-gsm8k-evaluation) for 17 conditions.
+**29 December 2026 (ET)** — The [held-out GSM8K evaluation](prep/results/gsm8k_test.md) is complete. At 50% retention, greedy beat random pruning with protected digits and operators by **4.40 percentage points** and generated **33.5 more tokens per answer**. At 70% the estimated lead was 1.16 points and the adjusted interval included zero. Untouched Mistral scored 47.84%, above every pruned student. A separate [dev analysis](prep/results/gsm8k_test.md#what-changes-under-an-output-cap) explores how the ranking changes with the output budget.
 
 This repository reproduces published work and does not propose a new method. The target is the Qwen-to-Mistral experiment in [Singh and Hakkani-Tür, ACL 2026, Figure 6b](https://aclanthology.org/2026.acl-long.1419.pdf#page=18). In it, Qwen2.5-7B-Instruct writes GSM8K reasoning traces, and greedy token pruning (the JOINT criterion) shortens them to 90%, 80% and 70% of their reasoning tokens. Mistral-7B-Instruct-v0.3 is then fine-tuned on each version and evaluated on the questions alone. The implementation reference is the authors' code, [iamjanvijay/greedy-token-pruner](https://github.com/iamjanvijay/greedy-token-pruner/tree/6c7e75a66051b8c354755659e02a5993d406447c) at commit `6c7e75a`.
 
 The scaled replication uses 1,024 training questions and extends the pruning paths below 70% retention. The [sparse measurements](prep/results/stage_c2.md) show steep losses without establishing a discrete threshold. The protocol, controls and decision rules are in [reproduction_plan.md](reproduction_plan.md).
+
+**Training data audit.** The [decimal and operator audit](prep/results/math_guard.md) traces damage to original token positions and compares two low-cost fixes on CPU. The accuracy tables still refer to the original pruning policies. The [three new guarded random students](#guarded-random-at-50) were submitted for dev evaluation.
 
 ## Progress
 
@@ -28,7 +30,7 @@ The scaled replication uses 1,024 training questions and extends the pruning pat
 | Stage B_2 | [All six jobs completed](#stage-b_2) by 23:01:46 ET on 21 December. |
 | Stage B_3 and C | [All 13 jobs completed](#stage-b_3-and-c) by 04:34:34 ET on 25 December. |
 | C follow-up and Stage D | All 15 students completed, including six in [recovery](#confirmation-recovery). See [midpoints and masking](prep/results/stage_c2.md) and [three-seed results and GPU costs](prep/results/stage_confirm.md). |
-| GSM8K test | [Four jobs submitted](#held-out-gsm8k-evaluation). CPU preflight passed for 1,319 questions and 17 fixed models. |
+| GSM8K test | [All four jobs completed](#held-out-gsm8k-evaluation). Verified 22,423 predictions, two primary and 34 secondary contrasts. [Results and replay](prep/results/gsm8k_test.md) |
 
 ### First observed sustained GPU downclocking
 
@@ -178,7 +180,23 @@ Slurm accepted the four jobs at 12:14:33–12:14:34 ET on 28 December 2026. All 
 
 Job `13056553` completed at 12:16:08 ET with exit code zero. All 16 CPU tests and the split checks passed. The inventory covered 17 models and all 1,319 test prompts. The longest prompt was 235 tokens.
 
-The run directory is `/scratch/zha.j/efficient_reasoning/gsm8k_test_v1/`. Each GPU job records completed models in `jobs/<job_id>/completed.txt`. The final report is written to `gsm8k_test.json`. The independent archive under `~/efficient_reasoning/manifests/gsm8k_test_v1/` receives compressed predictions after each model and the report after comparison.
+Both GPU groups finished all models. The comparison completed at 01:15:49 ET on 29 December with exit code zero. The [test report](prep/results/gsm8k_test.md) links the [paired outcomes](prep/results/gsm8k_test.csv) and [updated GPU ledger](prep/results/explorer_gpu_20261229.tsv). Run `python prep/replay_gsm8k.py` with NumPy to reproduce the intervals and the separate dev budget analysis.
+
+The run directory is `/scratch/zha.j/efficient_reasoning/gsm8k_test_v1/`. Each GPU job recorded completed models in `jobs/<job_id>/completed.txt`. The final report is `gsm8k_test.json`. The independent archive under `~/efficient_reasoning/manifests/gsm8k_test_v1/` holds compressed predictions, checksums, the input inventory and the report.
+
+### Guarded random at 50%
+
+The [frozen dev study](reproduction_plan.md#frozen-math-guard-study-29-december-2026) keeps the existing Greedy JOINT and digit-and-operator baselines fixed. The [builder](prep/stage_guard.py) reproduced all 3,072 audited cuts locally and matched all three existing training plans. The [submission script](prep/submit_guard.sh) submitted five jobs on 29 December 2026 at 14:28:40–14:28:51 ET. The [wrapper](prep/stage_guard.slurm) uses private checkpoint staging and saves final weights to scratch before dev evaluation.
+
+| Job | Partition | Task | Queue at 14:29:24 ET |
+|---|---|---|---|
+| `13117620` | short | Build and verify training data in both environments | Pending, Priority |
+| `13117621` | gpu | Train and evaluate seed 0 | Pending, Dependency |
+| `13117622` | gpu | Train and evaluate seed 1 | Pending, Dependency |
+| `13117623` | gpu | Train and evaluate seed 2 | Pending, Dependency |
+| `13117624` | short | Compare 15 new and 30 frozen dev evaluations | Pending, Dependency |
+
+Each fit requests one H200 on `gpu` for two hours after build success. All five jobs have `Requeue=0`. The comparison requires all three fits to succeed. The ledger is `~/efficient_reasoning/submit_20261229_guard_8ce3b90a/submitted.tsv`. The SHA-256 of `bundle.sha256` is `5bf8c63d2840721ee27fb71f153c8a31541587515f20c908c6480f793d92bdc6`. Outputs go to `/scratch/zha.j/efficient_reasoning/math_guard_v1/`, including the eventual `guard_dev.json`, with archives under `~/efficient_reasoning/manifests/math_guard_v1/`.
 
 ### Pruning speed benchmark
 
