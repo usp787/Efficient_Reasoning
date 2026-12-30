@@ -188,15 +188,36 @@ The run directory is `/scratch/zha.j/efficient_reasoning/gsm8k_test_v1/`. Each G
 
 The [frozen dev study](reproduction_plan.md#frozen-math-guard-study-29-december-2026) keeps the existing Greedy JOINT and digit-and-operator baselines fixed. The [builder](prep/stage_guard.py) reproduced all 3,072 audited cuts locally and matched all three existing training plans. The [submission script](prep/submit_guard.sh) submitted five jobs on 29 December 2026 at 14:28:40–14:28:51 ET. The [wrapper](prep/stage_guard.slurm) uses private checkpoint staging and saves final weights to scratch before dev evaluation.
 
-| Job | Partition | Task | Queue at 14:29:24 ET |
+| Job | Partition | Task | Completed on 29 December 2026 ET |
 |---|---|---|---|
-| `13117620` | short | Build and verify training data in both environments | Pending, Priority |
-| `13117621` | gpu | Train and evaluate seed 0 | Pending, Dependency |
-| `13117622` | gpu | Train and evaluate seed 1 | Pending, Dependency |
-| `13117623` | gpu | Train and evaluate seed 2 | Pending, Dependency |
-| `13117624` | short | Compare 15 new and 30 frozen dev evaluations | Pending, Dependency |
+| `13117620` | short | Build and verify training data in both environments | 14:41:24 |
+| `13117621` | gpu | Train and evaluate seed 0 | 18:40:22 |
+| `13117622` | gpu | Train and evaluate seed 1 | 20:28:20 |
+| `13117623` | gpu | Train and evaluate seed 2 | 20:42:58 |
+| `13117624` | short | Compare 15 new and 30 frozen dev evaluations | 20:44:22 |
 
-Each fit requests one H200 on `gpu` for two hours after build success. All five jobs have `Requeue=0`. The comparison requires all three fits to succeed. The ledger is `~/efficient_reasoning/submit_20261229_guard_8ce3b90a/submitted.tsv`. The SHA-256 of `bundle.sha256` is `5bf8c63d2840721ee27fb71f153c8a31541587515f20c908c6480f793d92bdc6`. Outputs go to `/scratch/zha.j/efficient_reasoning/math_guard_v1/`, including the eventual `guard_dev.json`, with archives under `~/efficient_reasoning/manifests/math_guard_v1/`.
+All five jobs completed with exit code zero and `Requeue=0`. The fits used 1.99 H200-hours. The ledger is `~/efficient_reasoning/submit_20261229_guard_8ce3b90a/submitted.tsv`. The SHA-256 of `bundle.sha256` is `5bf8c63d2840721ee27fb71f153c8a31541587515f20c908c6480f793d92bdc6`. The [dev results](prep/results/lexical_dev.md) cover the [comparison report](prep/results/guard_dev.json) from `/scratch/zha.j/efficient_reasoning/math_guard_v1/`. The archive is under `~/efficient_reasoning/manifests/math_guard_v1/13117624/`.
+
+### Tiered lexical pruning at 70% and 50%
+
+On 29 December 2026 ET, build `13117659` and both GPU jobs (`13117660` at 70% and `13117661` at 50%) completed. The six final checkpoints and 30 dev evaluations are in `/scratch/zha.j/efficient_reasoning/formal_lex_gemini_v1/`. The [dev notes](prep/results/lexical_dev.md) document the separate CPU comparison failure (`13117662`, `short`, exit 1:0, `KeyError: 'sha256'` at 23:13 ET).
+
+The [local comparison](prep/results/formal_lex_gemini_dev.json) used verified scratch and archive copies of the saved predictions. At 50% retention, Formal Lex scored 38.53% against Greedy's 38.93% and generated 28.77 fewer tokens on average. Run `python prep/replay_lexical.py` with NumPy to reproduce both studies' paired estimates and the exploratory [output budget replay](prep/results/lexical_budget.svg).
+
+### Independent Formal Lex at 50% and 70%
+
+The [protocol](reproduction_plan.md#independent-formal-lex-29-december-2026) replaces the earlier matched target with the floor of a fixed fraction of each original Mistral reasoning length. The [builder](prep/formal_lex.py) constructs both cuts before comparing to saved Formal Lex data. The local build took 50.7 seconds including loading, rendering and label checks with six tokenizer threads. Of 3,072 seed–trace instances per level, 427 training texts changed at 50% and 372 at 70%. All three update plans matched. The packaged [tests](prep/test_formal_lex.py) and related suites passed 19 checks locally. Three project-specific integration checks run in the Explorer build. An offline comparison rehearsal used relabeled prior outputs for the six new slots, with 135 evaluations total. These are preflight checks only.
+
+The [submission](prep/submit_formal_lex.sh) ran from `~/efficient_reasoning/submit_20261229_lex_b298bc4b/` on 30 December 2026 at 00:00:26–00:00:48 ET. The SHA-256 of `bundle.sha256` is `b298bc4b1f21ec975748e5f14884d381846fe93617d94b26df7d2da4824e7667`. The submission ledger is `submitted.tsv` in that directory. The [wrapper](prep/formal_lex.slurm) writes to `/scratch/zha.j/efficient_reasoning/formal_lex_independent_v1/` and archives small artifacts under `~/efficient_reasoning/manifests/formal_lex_independent_v1/`.
+
+| Job IDs in seed order | Partition | Task | Slurm at 00:00:51 ET |
+|---|---|---|---|
+| `13130481` | short | Build, verify and audit both levels | Pending, Priority |
+| `13130483`, `13130485`, `13130487` | gpu | Fit and evaluate 50% seeds 0, 1, 2 | Pending, Dependency |
+| `13130488`, `13130490`, `13130492` | gpu | Fit and evaluate 70% seeds 0, 1, 2 | Pending, Dependency |
+| `13130493` | short | Verify dev predictions and save `formal_lex_dev.json` | Pending, Dependency |
+
+Slurm confirmed `Requeue=0` for all eight jobs. Each fit requests one H200 for two hours after build success and excludes d4053. The comparison requires all six fits to succeed.
 
 ### Pruning speed benchmark
 
