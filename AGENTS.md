@@ -6,7 +6,9 @@ If submission or execution fails, stop the affected workflow and report the issu
 
 Leave pending jobs in the queue and report them as pending with their scheduler reason. A resource wait is a normal queue state.
 
-For H200 requests on Explorer, prefer the `gpu` partition over `gpu-short` regardless of expected runtime, unless the user explicitly specifies another partition.
+Use `gpu-short` for short GPU jobs that fit its wall-time limit (currently two hours), including H200 jobs. Use `gpu` for longer jobs. Follow explicit user overrides.
+
+For the January 2027 long-reasoning round, allow d4053. Record GPU clocks, utilization, power and temperature. If a job lands on d4053 and severe sustained downclocking recurs, report the evidence and discuss next steps with the user before taking corrective action.
 
 Treat the cooling issue as unconfirmed until the [NEU Research Computing status page](https://rc.northeastern.edu/status-updates/) or an official Northeastern notice explicitly announces resolution. A partition showing as up or a general operational notice does not establish resolution.
 

@@ -210,14 +210,47 @@ The [protocol](reproduction_plan.md#independent-formal-lex-29-december-2026) rep
 
 The [submission](prep/submit_formal_lex.sh) ran from `~/efficient_reasoning/submit_20261229_lex_b298bc4b/` on 30 December 2026 at 00:00:26–00:00:48 ET. The SHA-256 of `bundle.sha256` is `b298bc4b1f21ec975748e5f14884d381846fe93617d94b26df7d2da4824e7667`. The submission ledger is `submitted.tsv` in that directory. The [wrapper](prep/formal_lex.slurm) writes to `/scratch/zha.j/efficient_reasoning/formal_lex_independent_v1/` and archives small artifacts under `~/efficient_reasoning/manifests/formal_lex_independent_v1/`.
 
-| Job IDs in seed order | Partition | Task | Slurm at 00:00:51 ET |
+| Job IDs in seed order | Partition | Task | Final Slurm state |
 |---|---|---|---|
-| `13130481` | short | Build, verify and audit both levels | Pending, Priority |
-| `13130483`, `13130485`, `13130487` | gpu | Fit and evaluate 50% seeds 0, 1, 2 | Pending, Dependency |
-| `13130488`, `13130490`, `13130492` | gpu | Fit and evaluate 70% seeds 0, 1, 2 | Pending, Dependency |
-| `13130493` | short | Verify dev predictions and save `formal_lex_dev.json` | Pending, Dependency |
+| `13130481` | short | Build, verify and audit both levels | Completed, 0:0 |
+| `13130483`, `13130485`, `13130487` | gpu | Fit and evaluate 50% seeds 0, 1, 2 | Completed, 0:0 |
+| `13130488`, `13130490`, `13130492` | gpu | Fit and evaluate 70% seeds 0, 1, 2 | Completed, 0:0 |
+| `13130493` | short | Verify dev predictions and save `formal_lex_dev.json` | Completed, 0:0 |
 
-Slurm confirmed `Requeue=0` for all eight jobs. Each fit requests one H200 for two hours after build success and excludes d4053. The comparison requires all six fits to succeed.
+All eight jobs had `Requeue=0`. The six fits used 3.83 H200-hours on d4052. The comparison finished on 1 January 2027 at 01:26:28 ET. In the [dev replay](prep/results/formal_lex_independent.md), independent Formal Lex 50% beat Greedy 50% by 8.80 points for correct completions by 192 tokens. The full-limit accuracy gap was +0.20 points with a 95% interval of −2.53 to +3.00. Run `python prep/replay_independent_lex.py` to check the [comparison](prep/results/formal_lex_independent_dev.json) and explore the cost of each correct answer. The [long-reasoning pilot](long_reasoning_pilot.md) is a proposal.
+
+### Parallel long-reasoning pilot
+
+The [1 January 2027 protocol](reproduction_plan.md#parallel-long-reasoning-pilot-1-january-2027) uses [DeepSeek-R1-Distill-Qwen-1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) and [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B). Both students screen the same GSM8K dev IDs. A score of at least 90% for either moves both to a separate, hard slice of [MATH train](https://huggingface.co/datasets/SevenAIGmbH/MATH-lighteval). The [candidate teacher](https://huggingface.co/Qwen/Qwen3-30B-A3B-Thinking-2507) must pass a paired comparison for each student it teaches. [Pinned inputs and scoring](prep/long_pilot.py) · [Target construction](prep/long_targets.py) · [LoRA trainer](prep/long_train.py).
+
+The [first submission](prep/submit_long_screen.sh) ran at 17:52:29–17:52:30 ET. The manifest SHA-256 is `967e9fef0525a226ae99729bc3acddb4344a4584ef3ccb226aec29c01932c5ed`. Its ledger is `~/efficient_reasoning/submit_20270101_lr_screen_967e9fef/submitted.tsv`. Preparation passed five tests and finished at 17:53:58 ET. The first H200 allocation went to d4053. Keep all waiting jobs queued and follow [AGENTS.md](AGENTS.md) on failure.
+
+| Job IDs (R1 first for pairs) | Partition | Task |
+|---|---|---|
+| `13195199` | short | Verify assets, freeze disjoint IDs and prompts |
+| `13195200`, `13195201` | gpu-short | Screen on 128 GSM8K development questions |
+| `13195202` | short | Select one domain |
+| `13195203`, `13195204` | gpu-short | Evaluate both frozen students on the 192 teacher comparison IDs and 128 reserved pilot IDs |
+| `13195205`, `13195206` | gpu-short | Collect student trajectories on 384 training IDs each |
+| `13195405` | short | Verify teacher inputs, paired targets and small-model LoRA merge/reload |
+| `13195406` | gpu-short | Evaluate the candidate teacher on the same 192 questions |
+| `13195407` | short | Check teacher superiority independently for each student |
+| `13195408` | gpu-short | Sample teacher training traces only if at least one comparison passes |
+| `13195409` | short | Build paired intact and Formal Lex data |
+| `13195410` | gpu-short | R1 intact self-training and, if qualified, intact teacher training |
+
+**Partial second submission.** The [second wrapper](prep/submit_long_fit.sh) recorded six IDs at 18:01:45–18:01:46 ET. Its ledger is `~/efficient_reasoning/submit_20270101_lr_fit_f94c2e94/submitted.tsv` and manifest SHA-256 is `f94c2e942844111b7c5ab56767310285d86885b3d0ee2f4e3ca030af41f59edf`. At 18:01:46 ET the scheduler rejected `er_lr_fit_r1_lex` on `gpu-short` before assigning an ID.
+
+~~~text
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+~~~
+
+The partition QoS showed MaxSubmitPU 8 and MaxJobsPU 2. Eight GPU jobs were outstanding. Submission stopped at the first rejection. The Qwen3-4B intact and shortened fits and the CPU report were never submitted. Existing jobs were left in place. No retry or partition change.
+
+**First screen.** R1 job `13195200` completed on d4053, exit 0:0, at 18:01:23 ET. The 256 draws had 152 strict successes (59.38%) and averaged 867.3 generated tokens, including 663.0 thinking tokens. The post-thinking segment lacked a parsed box in 80 draws. For 60 of those, a diagnostic last-number string check matched the gold number without truncation. The strict score therefore reflects formatting compliance as well as arithmetic. This diagnostic leaves all scores and decisions unchanged. The clock stayed at 1,980 MHz during observed generation samples with moderate load. No severe downclocking was flagged.
+
+Artifacts live in `/scratch/zha.j/efficient_reasoning/long_pilot_v1/`, with small files under `~/efficient_reasoning/manifests/long_pilot_v1/`. Check `route.json` for the domain, `qualification.json` for each teacher decision, `{r1,q4}_design.json` for actual training arms and `long_dev.json` for final results. Individual job directories hold status and telemetry.
 
 ### Pruning speed benchmark
 
